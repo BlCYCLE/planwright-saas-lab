@@ -1,0 +1,241 @@
+{#
+  Template: app/billing.html
+  Route: GET /o/<slug>/billing
+         POST /o/<slug>/billing/plan
+         POST /o/<slug>/billing/payment-method
+         POST /o/<slug>/billing/coupon
+         POST /o/<slug>/billing/refund
+  Role: Subscription management — current plan, tier switching, payment method,
+        promo coupons, and invoice refund requests.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - subscription (dict): {plan, price_display?, cycle?, renews_at?, status?, credit_balance_display?, card_brand?, card_last4?, card_exp?, billing_email?}
+    - available_plans (list, optional): [{slug, name, price_display, summary, seats_limit, projects_limit}]
+    - applied_coupons (list, optional): [{code, description?, discount_display?, applied_at?}]
+    - refundable_invoices (list, optional): [{id, number, total_display?, status}]
+    - refund_requests (list, optional): [{id, invoice_number, amount_display?, reason, status, created_at}]
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, status_badge, badge %}
+
+{% set active_nav = 'billing' %}
+{% set _sub = subscription if subscription is defined and subscription else {'plan': current_org.plan if current_org else 'starter'} %}
+{% set _plans = available_plans if available_plans is defined and available_plans else [
+  {'slug': 'starter', 'name': 'Starter', 'price_display': '$0 / mo', 'summary': '5 seats · 10 projects · 5 GB storage'},
+  {'slug': 'growth', 'name': 'Growth', 'price_display': '$49 / mo', 'summary': '25 seats · Unlimited projects · 100 GB storage'},
+  {'slug': 'enterprise', 'name': 'Enterprise', 'price_display': '$199 / mo', 'summary': 'Unlimited seats · 1 TB storage · ERP & SLA'}
+] %}
+
+{% block title %}Billing &amp; Plan — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Billing &amp; Plan</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Billing &amp; subscription</h1>
+    <p class="page-subtitle">Manage your Planwright plan tier, payment method, promotional credits, and refunds.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/o/{{ current_org.slug }}/invoices" class="btn btn-secondary">{{ icon('file-text', 15) }} View invoices</a>
+    <a href="/o/{{ current_org.slug }}/usage" class="btn btn-secondary">{{ icon('bar-chart', 15) }} Usage report</a>
+  </div>
+</div>
+
+{# Current Plan Banner #}
+<section class="card mb-6">
+  <div class="card-body">
+    <div class="flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-xs font-semibold text-muted">CURRENT SUBSCRIPTION</span>
+          {{ status_badge(_sub.status or 'active') }}
+        </div>
+        <div class="flex items-baseline gap-3">
+          <h2 style="font-size: 1.5rem; margin: 0; text-transform: capitalize;">{{ _sub.plan or 'Starter' }} Plan</h2>
+          <span class="text-secondary font-medium tabular">{{ _sub.price_display or '' }}</span>
+        </div>
+        <div class="text-sm text-muted mt-1">
+          {% if _sub.renews_at %}Renews on <strong class="tabular">{{ _sub.renews_at }}</strong>{% else %}Active billing cycle{% endif %}
+          {% if _sub.credit_balance_display %} &middot; Account credit: <strong class="text-success tabular">{{ _sub.credit_balance_display }}</strong>{% endif %}
+        </div>
+      </div>
+      <div class="text-right">
+        <div class="text-xs text-muted">Payment method</div>
+        <div class="font-medium mt-1">
+          {% if _sub.card_last4 %}
+            {{ _sub.card_brand or 'Card' }} ending in <span class="mono">{{ _sub.card_last4 }}</span>
+            {% if _sub.card_exp %}<span class="text-xs text-muted">(exp {{ _sub.card_exp }})</span>{% endif %}
+          {% else %}
+            No card on file
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# Change Plan Cards #}
+<section class="mb-6">
+  <h2 class="card-title mb-3">Change plan</h2>
+  <div class="grid grid-3">
+    {% for p in _plans %}
+    {% set is_current = (p.slug == (_sub.plan or current_org.plan)) %}
+    <div class="plan-card {% if is_current %}plan-card--featured{% endif %}">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-semibold">{{ p.name }}</span>
+        {% if is_current %}{{ badge('Current plan', 'primary', true) }}{% endif %}
+      </div>
+      <div class="plan-price mb-2" style="font-size: 1.5rem;">{{ p.price_display }}</div>
+      <p class="text-sm text-secondary mb-4" style="flex: 1;">{{ p.summary }}</p>
+      <form action="/o/{{ current_org.slug }}/billing/plan" method="post" style="margin: 0;">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <input type="hidden" name="plan" value="{{ p.slug }}">
+        <button type="submit" class="btn {% if is_current %}btn-secondary{% else %}btn-primary{% endif %}" style="width: 100%;" {% if is_current %}disabled{% endif %}>
+          {% if is_current %}Active tier{% else %}Switch to {{ p.name }}{% endif %}
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid grid-2 mb-6">
+  {# Payment Method Update #}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Payment method</h2>
+    </div>
+    <div class="card-body">
+      <form action="/o/{{ current_org.slug }}/billing/payment-method" method="post">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <div class="form-group">
+          <label for="bill-email" class="form-label">Billing contact email</label>
+          <input id="bill-email" name="billing_email" type="email" class="form-control" value="{{ _sub.billing_email or '' }}" placeholder="finance@company.local" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="card-brand" class="form-label">Card network</label>
+            <select id="card-brand" name="card_brand" class="form-select">
+              <option value="Visa" {% if _sub.card_brand == 'Visa' %}selected{% endif %}>Visa</option>
+              <option value="Mastercard" {% if _sub.card_brand == 'Mastercard' %}selected{% endif %}>Mastercard</option>
+              <option value="Corporate ACH" {% if _sub.card_brand == 'Corporate ACH' %}selected{% endif %}>Corporate ACH</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="card-last4" class="form-label">Last 4 digits</label>
+            <input id="card-last4" name="card_last4" type="text" maxlength="4" class="form-control mono" value="{{ _sub.card_last4 or '' }}" placeholder="4242" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="card-exp" class="form-label">Expiration (MM/YY)</label>
+          <input id="card-exp" name="card_exp" type="text" maxlength="7" class="form-control mono" value="{{ _sub.card_exp or '' }}" placeholder="12/28">
+        </div>
+        <button type="submit" class="btn btn-primary">Save payment method</button>
+      </form>
+    </div>
+  </section>
+
+  {# Promo / Coupon Redemption #}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Coupons &amp; account credits</h2>
+    </div>
+    <div class="card-body">
+      <form action="/o/{{ current_org.slug }}/billing/coupon" method="post" class="mb-4">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <div class="form-group">
+          <label for="coupon-code" class="form-label">Promotional code</label>
+          <div class="flex gap-2">
+            <input id="coupon-code" name="code" type="text" class="form-control mono" placeholder="Enter coupon code (e.g. LAUNCH20)" required>
+            <button type="submit" class="btn btn-primary">Apply</button>
+          </div>
+          <span class="form-hint">Applied credits automatically offset your next open statement.</span>
+        </div>
+      </form>
+
+      {% if applied_coupons %}
+      <div class="text-xs font-semibold text-muted mb-2">APPLIED CODES</div>
+      <div class="flex-col gap-2">
+        {% for cp in applied_coupons %}
+        <div class="flex items-center justify-between" style="padding: 8px 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          <div>
+            <span class="mono font-semibold text-sm">{{ cp.code }}</span>
+            {% if cp.description %}<div class="text-xs text-muted">{{ cp.description }}</div>{% endif %}
+          </div>
+          {{ badge(cp.discount_display or 'Applied', 'success', false) }}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="text-sm text-muted mb-0">No promotional coupons applied to this organization yet.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{# Refund Requests #}
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Refund requests</h2>
+      <p class="text-xs text-muted mb-0">Submit a refund or billing adjustment against a paid invoice</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <form action="/o/{{ current_org.slug }}/billing/refund" method="post" class="mb-5">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <div class="form-row">
+        <div class="form-group">
+          <label for="refund-inv" class="form-label">Invoice</label>
+          <select id="refund-inv" name="invoice_id" class="form-select" required>
+            <option value="">Select an invoice...</option>
+            {% for inv in refundable_invoices|default([]) %}
+            <option value="{{ inv.id }}">{{ inv.number }} ({{ inv.total_display or inv.status }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="refund-amount" class="form-label">Requested amount (USD, optional for full)</label>
+          <input id="refund-amount" name="amount" type="number" step="0.01" min="0" class="form-control tabular" placeholder="Leave blank for full invoice">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="refund-reason" class="form-label">Reason for adjustment</label>
+        <textarea id="refund-reason" name="reason" class="form-textarea" style="min-height: 76px;" placeholder="Describe the billing discrepancy or duplicate charge..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-secondary">Submit refund request</button>
+    </form>
+
+    {% if refund_requests %}
+    <div class="table-wrap" style="border-top: 1px solid var(--border-subtle); padding-top: var(--space-4);">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Invoice</th>
+            <th>Reason</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rf in refund_requests %}
+          <tr>
+            <td class="mono font-medium">{{ rf.invoice_number }}</td>
+            <td class="text-sm text-secondary">{{ rf.reason }}</td>
+            <td class="text-sm text-secondary tabular">{{ rf.created_at }}</td>
+            <td>{{ status_badge(rf.status) }}</td>
+            <td class="num font-medium">{{ rf.amount_display or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

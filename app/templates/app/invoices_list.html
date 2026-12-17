@@ -1,0 +1,119 @@
+{#
+  Template: app/invoices_list.html
+  Route: GET /o/<slug>/invoices
+  Role: Organization invoices ledger with KPI totals, status filter, pagination.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - items (list): [{id, number, period?, issued_at, due_date, total_display?, total_cents?, amount?, status}]
+    - summary (dict, optional): {total_billed?, paid_total?, open_total?, overdue_count?}
+    - page (int), pages (int), total (int)
+    - q (str, optional)
+    - filters (dict, optional): {status?}
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, kpi_card, status_badge, pagination, empty_state %}
+
+{% set active_nav = 'invoices' %}
+{% set _s = summary if summary is defined and summary else {} %}
+{% set _f = filters if filters is defined and filters else {} %}
+{% set _status = _f.status|default(status|default('')) %}
+
+{% block title %}Invoices — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Invoices</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Invoices</h1>
+    <p class="page-subtitle">Statements, payment history, and printable receipts for {{ current_org.name }}.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/o/{{ current_org.slug }}/billing" class="btn btn-secondary">
+      {{ icon('credit-card', 15) }} Billing &amp; plan
+    </a>
+  </div>
+</div>
+
+{% if _s %}
+<div class="grid grid-4 mb-6">
+  {{ kpi_card('Total billed (YTD)', _s.total_billed|default('$0.00'), none, 'neutral', 'All statements', 'file-text') }}
+  {{ kpi_card('Paid', _s.paid_total|default('$0.00'), none, 'up', 'Settled invoices', 'check-circle') }}
+  {{ kpi_card('Open balance', _s.open_total|default('$0.00'), none, 'neutral', 'Awaiting payment', 'clock') }}
+  {{ kpi_card('Overdue', _s.overdue_count|default(0), ('Action required' if _s.overdue_count else 'Up to date'), ('down' if _s.overdue_count else 'up'), 'Past due date', 'alert-triangle') }}
+</div>
+{% endif %}
+
+<form action="/o/{{ current_org.slug }}/invoices" method="get" class="filter-bar">
+  <div class="input-search-wrap">
+    {{ icon('search', 15) }}
+    <label for="inv-q" class="sr-only">Search invoices</label>
+    <input id="inv-q" type="search" name="q" value="{{ q|default('') }}" class="form-control" placeholder="Search invoice number or period...">
+  </div>
+  <select name="status" class="form-select" style="width: auto; min-width: 150px;" aria-label="Invoice status">
+    <option value="">All statuses</option>
+    {% for st in ['paid', 'open', 'overdue', 'refunded', 'void', 'draft'] %}
+    <option value="{{ st }}" {% if _status == st %}selected{% endif %}>{{ st|title }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+  {% if q or _status %}
+    <a href="/o/{{ current_org.slug }}/invoices" class="btn btn-ghost">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Billing period</th>
+          <th>Issued</th>
+          <th>Due date</th>
+          <th>Status</th>
+          <th class="num">Amount</th>
+          <th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in items %}
+        <tr>
+          <td>
+            <a href="/o/{{ current_org.slug }}/invoices/{{ inv.id }}" class="mono font-semibold" style="color: var(--text-primary);">
+              {{ inv.number or ('INV-' ~ inv.id) }}
+            </a>
+          </td>
+          <td class="text-sm text-secondary">{{ inv.period or '—' }}</td>
+          <td class="text-sm text-secondary tabular">{{ inv.issued_at or '—' }}</td>
+          <td class="text-sm text-secondary tabular">{{ inv.due_date or '—' }}</td>
+          <td>{{ status_badge(inv.status or 'open') }}</td>
+          <td class="num font-semibold">
+            {% if inv.total_display %}
+              {{ inv.total_display }}
+            {% elif inv.amount is defined and inv.amount is not none %}
+              ${{ '%.2f'|format(inv.amount|float) }}
+            {% elif inv.total_cents is defined and inv.total_cents is not none %}
+              ${{ '%.2f'|format((inv.total_cents|float) / 100.0) }}
+            {% else %}
+              $0.00
+            {% endif %}
+          </td>
+          <td class="num">
+            <a href="/o/{{ current_org.slug }}/invoices/{{ inv.id }}" class="btn btn-secondary btn-sm">View / Print</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ pagination(page, pages, total, '/o/' ~ current_org.slug ~ '/invoices', {'q': q|default(''), 'status': _status}) }}
+  {% else %}
+    {{ empty_state('No invoices match your filter', 'Monthly subscription and usage statements will appear here once issued.', 'invoices') }}
+  {% endif %}
+</div>
+{% endblock %}

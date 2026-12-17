@@ -1,0 +1,180 @@
+{#
+  Template: app/members.html
+  Route: GET /o/<slug>/members
+         POST /o/<slug>/members/invite
+         POST /o/<slug>/members/<member_id>/role
+         POST /o/<slug>/members/<member_id>/remove
+         POST /o/<slug>/members/invites/<invite_id>/revoke
+  Role: Organization directory, inline role updates, invitation form, pending invites.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - items (list): active members [{id, user_id?, name, email, role, avatar_initials?, joined_at?, last_active?}]
+    - pending_invites (list, optional): [{id, email, role, invited_by?, created_at?, expires_at?}]
+    - seat_limit (int, optional): plan seat capacity
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, status_badge, avatar, badge, empty_state %}
+
+{% set active_nav = 'members' %}
+{% set _members = items|default([]) %}
+{% set _invites = pending_invites|default([]) %}
+
+{% block title %}Members — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Members</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Team members</h1>
+    <p class="page-subtitle">Manage workspace access roles and invitations for {{ current_org.name }}.</p>
+  </div>
+  <div class="page-actions">
+    <span class="badge badge-primary tabular">
+      {{ _members|length }}{% if seat_limit %} / {{ seat_limit }}{% endif %} active seats
+    </span>
+  </div>
+</div>
+
+{# Invite Member Card #}
+<section class="card mb-6">
+  <div class="card-header">
+    <h2 class="card-title">Invite a new member</h2>
+  </div>
+  <div class="card-body">
+    <form action="/o/{{ current_org.slug }}/members/invite" method="post" class="flex flex-wrap items-end gap-3">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <div style="flex: 2 1 240px;">
+        <label for="invite-email" class="form-label">Work email</label>
+        <input id="invite-email" name="email" type="email" class="form-control" placeholder="colleague@company.local" required>
+      </div>
+      <div style="flex: 1 1 160px;">
+        <label for="invite-role" class="form-label">Role</label>
+        <select id="invite-role" name="role" class="form-select">
+          <option value="viewer">Viewer (read-only)</option>
+          <option value="member" selected>Member (projects &amp; tasks)</option>
+          <option value="admin">Admin (manage org &amp; members)</option>
+          <option value="owner">Owner (full billing control)</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">{{ icon('plus', 15) }} Send invitation</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+{# Active Members Table #}
+<section class="card mb-6">
+  <div class="card-header">
+    <h2 class="card-title">Active members ({{ _members|length }})</h2>
+  </div>
+  {% if _members %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Current role</th>
+          <th>Change role</th>
+          <th>Joined</th>
+          <th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in _members %}
+        <tr>
+          <td>
+            <div class="flex items-center gap-3">
+              {{ avatar(m.avatar_initials or (m.name[:2] if m.name else 'U'), 'sm', 'teal') }}
+              <div>
+                <div class="font-medium">
+                  {{ m.name }}
+                  {% if current_user and (m.user_id == current_user.id or m.email == current_user.email) %}
+                    <span class="badge badge-neutral" style="margin-left: 4px;">You</span>
+                  {% endif %}
+                </div>
+                <div class="text-xs text-muted">{{ m.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ status_badge(m.role) }}</td>
+          <td>
+            <form action="/o/{{ current_org.slug }}/members/{{ m.id }}/role" method="post" class="flex items-center gap-2" style="margin: 0;">
+              {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+              <select name="role" class="form-select form-select-sm" style="width: auto; min-width: 112px;" aria-label="Role for {{ m.name }}">
+                {% for r in ['owner', 'admin', 'member', 'viewer'] %}
+                <option value="{{ r }}" {% if m.role == r %}selected{% endif %}>{{ r|title }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+            </form>
+          </td>
+          <td class="text-sm text-secondary tabular">{{ m.joined_at or '—' }}</td>
+          <td class="num">
+            {% if not (current_user and (m.user_id == current_user.id or m.email == current_user.email)) %}
+            <form action="/o/{{ current_org.slug }}/members/{{ m.id }}/remove" method="post" style="margin: 0;">
+              {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+              <button type="submit" class="btn btn-danger-outline btn-sm" data-confirm="Remove {{ m.name }} ({{ m.email }}) from {{ current_org.name }}?" data-confirm-title="Remove member" data-confirm-cta="Remove">
+                Remove
+              </button>
+            </form>
+            {% else %}
+              <span class="text-xs text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('No active members', 'Invite teammates above to collaborate in this workspace.', 'folder') }}
+  {% endif %}
+</section>
+
+{# Pending Invitations #}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Pending invitations ({{ _invites|length }})</h2>
+  </div>
+  {% if _invites %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invited email</th>
+          <th>Assigned role</th>
+          <th>Invited by</th>
+          <th>Expires</th>
+          <th class="num">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in _invites %}
+        <tr>
+          <td class="font-medium">{{ inv.email }}</td>
+          <td>{{ status_badge(inv.role) }}</td>
+          <td class="text-sm text-secondary">{{ inv.invited_by or '—' }}</td>
+          <td class="text-sm text-secondary tabular">{{ inv.expires_at or inv.created_at or '—' }}</td>
+          <td class="num">
+            <form action="/o/{{ current_org.slug }}/members/invites/{{ inv.id }}/revoke" method="post" style="margin: 0;">
+              {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+              <button type="submit" class="btn btn-ghost btn-sm text-danger" data-confirm="Revoke pending invitation for {{ inv.email }}?" data-confirm-title="Revoke invitation" data-confirm-cta="Revoke">
+                Revoke
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="card-body text-sm text-muted">There are no pending invitations at this time.</div>
+  {% endif %}
+</section>
+{% endblock %}

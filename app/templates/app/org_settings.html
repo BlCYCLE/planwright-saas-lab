@@ -1,0 +1,139 @@
+{#
+  Template: app/org_settings.html
+  Route: GET/POST /o/<slug>/settings
+         POST /o/<slug>/settings/webhooks
+         POST /o/<slug>/settings/delete
+  Role: Organization general configuration, webhook integration endpoint, and danger zone.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - org (dict): {id, slug, name, plan, billing_email?, timezone?, description?, allowed_domains?, webhook_url?, webhook_secret?}
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+
+{% set active_nav = 'org_settings' %}
+{% set _o = org if org is defined and org else current_org %}
+
+{% block title %}Organization Settings — {{ _o.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Organization Settings</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Organization settings</h1>
+    <p class="page-subtitle">Configure workspace identity, regional defaults, and outbound webhook integrations.</p>
+  </div>
+  <div class="page-actions">
+    {{ status_badge(_o.plan or 'starter') }}
+  </div>
+</div>
+
+<div class="flex-col gap-6" style="max-width: 820px;">
+  {# General Workspace Settings #}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">General profile</h2>
+    </div>
+    <div class="card-body">
+      <form action="/o/{{ _o.slug }}/settings" method="post">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="org-name" class="form-label">Organization name</label>
+            <input id="org-name" name="name" type="text" class="form-control" value="{{ _o.name }}" required>
+          </div>
+          <div class="form-group">
+            <label for="org-slug" class="form-label">Workspace slug</label>
+            <input id="org-slug" name="slug" type="text" class="form-control mono" value="{{ _o.slug }}" required>
+            <span class="form-hint">URL prefix: <span class="mono">/o/{{ _o.slug }}/</span></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="org-billing-email" class="form-label">Billing &amp; legal email</label>
+            <input id="org-billing-email" name="billing_email" type="email" class="form-control" value="{{ _o.billing_email or '' }}" placeholder="billing@company.local">
+          </div>
+          <div class="form-group">
+            <label for="org-tz" class="form-label">Default timezone</label>
+            <select id="org-tz" name="timezone" class="form-select">
+              {% for tz in ['UTC', 'Asia/Seoul', 'Europe/Amsterdam', 'America/New_York', 'America/Los_Angeles'] %}
+              <option value="{{ tz }}" {% if (_o.timezone or 'UTC') == tz %}selected{% endif %}>{{ tz }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="org-domains" class="form-label">Allowed email domains (optional)</label>
+          <input id="org-domains" name="allowed_domains" type="text" class="form-control mono" value="{{ _o.allowed_domains or '' }}" placeholder="kestrel.local, partner.local">
+          <span class="form-hint">Comma-separated domains permitted for automatic member onboarding.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="org-desc" class="form-label">Organization notes</label>
+          <textarea id="org-desc" name="description" class="form-textarea">{{ _o.description or '' }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save organization settings</button>
+      </form>
+    </div>
+  </section>
+
+  {# Outbound Webhooks / Partner Sync #}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Outbound webhooks &amp; partner sync</h2>
+        <p class="text-xs text-muted mb-0">Deliver JSON payloads on invoice creation, payment, and project updates</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <form action="/o/{{ _o.slug }}/settings/webhooks" method="post">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <div class="form-group">
+          <label for="org-webhook-url" class="form-label">Webhook endpoint URL</label>
+          <input id="org-webhook-url" name="webhook_url" type="url" class="form-control mono" value="{{ _o.webhook_url or '' }}" placeholder="http://127.0.0.1:5001/hooks/planwright">
+        </div>
+        {% if _o.webhook_secret %}
+        <div class="form-group">
+          <label class="form-label">Signing secret</label>
+          <div class="code-block">
+            <span id="pw-webhook-secret">{{ _o.webhook_secret }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-copy-target="pw-webhook-secret">{{ icon('copy', 14) }} Copy</button>
+          </div>
+        </div>
+        {% endif %}
+        <div class="flex items-center gap-2">
+          <button type="submit" class="btn btn-secondary">Update webhook</button>
+          <button type="submit" name="action" value="test" class="btn btn-ghost">Send test event</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  {# Danger Zone #}
+  <section class="card card-danger">
+    <div class="card-header">
+      <h2 class="card-title text-danger">Danger zone</h2>
+    </div>
+    <div class="card-body flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <div class="font-semibold">Delete organization</div>
+        <p class="text-sm text-secondary mb-0">Permanently removes {{ _o.name }}, all projects, tasks, attachments, and invoice records.</p>
+      </div>
+      <form action="/o/{{ _o.slug }}/settings/delete" method="post" style="margin: 0;">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <button type="submit" class="btn btn-danger" data-confirm="Permanently delete organization '{{ _o.name }}' and all tenant data? This action cannot be reversed." data-confirm-title="Delete organization" data-confirm-cta="Delete permanently">
+          Delete organization
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{#
+  Template: admin/dashboard.html
+  Route: GET /admin
+  Role: Platform Admin Console overview — global KPIs, system health services,
+        recent organizations, and recent platform audit events.
+  Context Contract:
+    - Inherits layouts/admin.html -> layouts/app.html defaults
+    - stats (dict): {total_orgs, total_users, active_projects?, mrr_display?, open_invoices?, active_tokens?}
+    - system_status (list, optional): [{name, status ('healthy'|'degraded'|'error'), detail?, latency?}]
+    - recent_orgs (list, optional): [{id, slug, name, plan, members_count?, status?, created_at?}]
+    - recent_events (list, optional): [{created_at, actor_email?, action, target_label?, ip_address?}]
+#}
+{% extends "layouts/admin.html" %}
+{% from "components/macros.html" import icon, kpi_card, status_badge, badge %}
+
+{% set active_nav = 'admin' %}
+{% set admin_tab = 'overview' %}
+{% set _st = stats if stats is defined and stats else {} %}
+{% set _sys = system_status if system_status is defined and system_status else [
+  {'name': 'Primary SQLite Ledger', 'status': 'healthy', 'detail': 'WAL mode active'},
+  {'name': 'REST API Gateway (/api/v1)', 'status': 'healthy', 'detail': 'Serving workspace tokens'},
+  {'name': 'Internal Partner Billing Hook', 'status': 'healthy', 'detail': 'Loopback service reachable'},
+  {'name': 'File Attachment Store', 'status': 'healthy', 'detail': 'Local container volume'}
+] %}
+
+{% block title %}Platform Admin Console{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Platform overview</h1>
+    <p class="page-subtitle">Cross-tenant metrics, service telemetry, and recent administrative activity.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/admin/orgs" class="btn btn-secondary">{{ icon('building', 15) }} All organizations</a>
+    <a href="/admin/users" class="btn btn-primary">{{ icon('users', 15) }} All users</a>
+  </div>
+</div>
+
+{# Global KPIs #}
+<div class="grid grid-4 mb-6">
+  {{ kpi_card('Organizations', _st.total_orgs|default(0), none, 'neutral', 'Active workspaces', 'building') }}
+  {{ kpi_card('Registered users', _st.total_users|default(0), none, 'neutral', 'Across all tenants', 'users') }}
+  {{ kpi_card('Platform MRR', _st.mrr_display|default('$0.00'), none, 'up', 'Recurring subscriptions', 'credit-card') }}
+  {{ kpi_card('Active API tokens', _st.active_tokens|default(0), none, 'neutral', 'Non-revoked keys', 'key') }}
+</div>
+
+<div class="grid grid-main-side">
+  {# Recent Organizations #}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Organizations snapshot</h2>
+      <a href="/admin/orgs" class="btn btn-ghost btn-sm">Manage all</a>
+    </div>
+    {% if recent_orgs %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Organization</th>
+            <th>Plan</th>
+            <th class="num">Members</th>
+            <th>Status</th>
+            <th class="num">Inspect</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orgs %}
+          <tr>
+            <td>
+              <div class="font-semibold">{{ o.name }}</div>
+              <div class="mono text-xs text-muted">{{ o.slug }}</div>
+            </td>
+            <td>{{ status_badge(o.plan or 'starter') }}</td>
+            <td class="num">{{ o.members_count|default(0) }}</td>
+            <td>{{ status_badge(o.status or 'active') }}</td>
+            <td class="num">
+              <a href="/o/{{ o.slug }}/dashboard" class="btn btn-secondary btn-sm">Open</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="card-body text-sm text-muted">No organizations registered yet.</div>
+    {% endif %}
+  </section>
+
+  {# System Health #}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">System health</h2>
+      {{ badge('Operational', 'success', true) }}
+    </div>
+    <div class="card-body">
+      <div class="flex-col gap-3">
+        {% for svc in _sys %}
+        <div class="flex items-center justify-between" style="padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          <div>
+            <div class="text-sm font-medium">{{ svc.name }}</div>
+            {% if svc.detail %}<div class="text-xs text-muted">{{ svc.detail }}</div>{% endif %}
+          </div>
+          {{ status_badge(svc.status or 'healthy') }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+{# Recent Global Audit Events #}
+{% if recent_events %}
+<section class="card mt-6">
+  <div class="card-header">
+    <h2 class="card-title">Recent platform events</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in recent_events %}
+        <tr>
+          <td class="mono text-xs text-secondary">{{ ev.created_at }}</td>
+          <td class="text-sm">{{ ev.actor_email or 'System' }}</td>
+          <td><span class="badge badge-neutral mono">{{ ev.action }}</span></td>
+          <td class="text-sm text-secondary">{{ ev.target_label or '—' }}</td>
+          <td class="mono text-xs text-secondary">{{ ev.ip_address or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

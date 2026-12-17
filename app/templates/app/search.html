@@ -1,0 +1,90 @@
+{#
+  Template: app/search.html
+  Route: GET /search?q=<query>&type=all|projects|tasks|invoices|members
+  Role: Cross-workspace global search results page with type filters & pagination.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - q (str): search query string
+    - type (str, optional, default 'all'): 'all' | 'projects' | 'tasks' | 'invoices' | 'members'
+    - items (list): [{type, id, title, subtitle?, snippet?, org_name?, org_slug?, status?, url, updated_at?}]
+    - page (int), pages (int), total (int)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, badge, status_badge, pagination, empty_state %}
+
+{% set _type = type|default('all') %}
+
+{% block title %}Search{% if q %}: {{ q }}{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Search</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Search workspace</h1>
+    <p class="page-subtitle">
+      {% if q %}
+        Showing <strong class="tabular">{{ total|default(items|length if items else 0) }}</strong> results for <strong>"{{ q }}"</strong>
+      {% else %}
+        Search across projects, tasks, invoices, and team members.
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<form action="/search" method="get" class="filter-bar mb-4">
+  <div class="input-search-wrap">
+    {{ icon('search', 15) }}
+    <label for="search-main-q" class="sr-only">Search query</label>
+    <input id="search-main-q" type="search" name="q" value="{{ q|default('') }}" class="form-control" placeholder="Search by name, task key, invoice number, or email..." autofocus>
+  </div>
+  <input type="hidden" name="type" value="{{ _type }}">
+  <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+{# Type Filter Tabs #}
+<nav class="tabs" aria-label="Result categories">
+  {% for key, label in [('all', 'All'), ('projects', 'Projects'), ('tasks', 'Tasks'), ('invoices', 'Invoices'), ('members', 'Members')] %}
+  <a href="/search?q={{ (q|default(''))|urlencode }}&type={{ key }}" class="tab-link {% if _type == key %}is-active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="card">
+  {% if items %}
+    {% for r in items %}
+    <div class="notif-row">
+      <div style="margin-top: 2px; color: var(--color-primary);">
+        {% if r.type == 'project' or r.type == 'projects' %}{{ icon('folder', 18) }}
+        {% elif r.type == 'task' or r.type == 'tasks' %}{{ icon('check-square', 18) }}
+        {% elif r.type == 'invoice' or r.type == 'invoices' %}{{ icon('file-text', 18) }}
+        {% elif r.type == 'member' or r.type == 'members' %}{{ icon('users', 18) }}
+        {% else %}{{ icon('search', 18) }}{% endif %}
+      </div>
+      <div class="flex-1">
+        <div class="flex items-center gap-2 flex-wrap mb-1">
+          <a href="{{ r.url }}" class="font-semibold" style="color: var(--text-primary);">{{ r.title }}</a>
+          {{ badge((r.type or 'item')|title, 'neutral', false) }}
+          {% if r.status %}{{ status_badge(r.status) }}{% endif %}
+          {% if r.org_name %}<span class="text-xs text-muted">{{ r.org_name }}</span>{% endif %}
+        </div>
+        {% if r.snippet or r.subtitle %}
+          <p class="text-sm text-secondary mb-1">{{ r.snippet or r.subtitle }}</p>
+        {% endif %}
+        {% if r.updated_at %}
+          <div class="text-xs text-muted tabular">Updated {{ r.updated_at }}</div>
+        {% endif %}
+      </div>
+      <a href="{{ r.url }}" class="btn btn-secondary btn-sm">Open</a>
+    </div>
+    {% endfor %}
+
+    {{ pagination(page, pages, total, '/search', {'q': q|default(''), 'type': _type}) }}
+  {% elif q %}
+    {{ empty_state('No matching records', 'Try a shorter keyword, an invoice prefix like INV-, or switch result categories above.', 'search') }}
+  {% else %}
+    {{ empty_state('Start typing to search', 'Press / from anywhere in Planwright to jump straight to search.', 'search') }}
+  {% endif %}
+</div>
+{% endblock %}

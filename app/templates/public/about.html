@@ -1,0 +1,104 @@
+{#
+  Template: public/about.html
+  Route: GET /about
+  Role: About Planwright — company mission, principles, fictional team, security note.
+  Context Contract:
+    - Inherits layouts/public.html defaults (no extra required context)
+#}
+{% extends "layouts/public.html" %}
+{% from "components/macros.html" import icon, avatar, badge %}
+
+{% block title %}About{% endblock %}
+
+{% block content %}
+<section class="pub-section" style="border-bottom: 1px solid var(--border-subtle);">
+  <div class="pub-container">
+    <div style="max-width: 720px;">
+      <div class="mb-3">{{ badge('About Planwright', 'primary', false) }}</div>
+      <h1 class="hero-title" style="font-size: clamp(1.85rem, 3.2vw, 2.5rem);">Operational software for teams that account for every deliverable.</h1>
+      <p class="hero-lead mb-0">
+        Planwright started with a practical observation: delivery teams tracked tasks in one tool, engineering tracked usage in another, and finance reconciled invoices by hand every month. We built a single multi-tenant workspace where those three records stay synchronized.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="pub-section pub-section--subtle">
+  <div class="pub-container">
+    <div class="section-header">
+      <h2 class="section-title">How we build</h2>
+      <p class="section-desc">Three engineering principles guide every release of Planwright.</p>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="feature-card">
+        <div class="feature-icon">{{ icon('sliders', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Clarity over spectacle</h3>
+        <p class="text-sm text-secondary mb-0">Dense tables, legible numerals, and keyboard-accessible controls beat decorative dashboards when teams close out a billing cycle.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">{{ icon('lock', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Explicit tenant boundaries</h3>
+        <p class="text-sm text-secondary mb-0">Every project, invoice, attachment, and audit record is scoped to its organization so multi-client agencies can work side by side cleanly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">{{ icon('globe', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">API-first parity</h3>
+        <p class="text-sm text-secondary mb-0">Every core entity visible in the web workspace is accessible through our versioned REST API so teams never get locked into manual exports.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pub-section">
+  <div class="pub-container">
+    <div class="section-header">
+      <h2 class="section-title">Leadership</h2>
+      <p class="section-desc">Distributed between Seoul and Rotterdam.</p>
+    </div>
+
+    <div class="grid grid-4">
+      <div class="card card-body">
+        <div class="mb-3">{{ avatar('SH', 'lg', 'teal') }}</div>
+        <div class="font-semibold">Seoyeon Han</div>
+        <div class="text-xs text-muted mb-2">Co-Founder &amp; CEO</div>
+        <p class="text-sm text-secondary mb-0">Previously led B2B billing architecture and enterprise delivery operations.</p>
+      </div>
+      <div class="card card-body">
+        <div class="mb-3">{{ avatar('MV', 'lg', 'sky') }}</div>
+        <div class="font-semibold">Maarten Vermeer</div>
+        <div class="text-xs text-muted mb-2">Co-Founder &amp; CTO</div>
+        <p class="text-sm text-secondary mb-0">Focused on multi-tenant storage engines, API ergonomics, and audit pipelines.</p>
+      </div>
+      <div class="card card-body">
+        <div class="mb-3">{{ avatar('DJ', 'lg', 'amber') }}</div>
+        <div class="font-semibold">Doyun Jang</div>
+        <div class="text-xs text-muted mb-2">VP of Product Design</div>
+        <p class="text-sm text-secondary mb-0">Crafts high-density enterprise workspaces and financial document systems.</p>
+      </div>
+      <div class="card card-body">
+        <div class="mb-3">{{ avatar('CL', 'lg', 'violet') }}</div>
+        <div class="font-semibold">Clara Lindholm</div>
+        <div class="text-xs text-muted mb-2">Head of Security &amp; Trust</div>
+        <p class="text-sm text-secondary mb-0">Oversees tenant governance, compliance reporting, and operational resilience.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="security" class="pub-section pub-section--subtle">
+  <div class="pub-container">
+    <div class="card card-body">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div style="max-width: 640px;">
+          <h2 class="card-title mb-2">Security, Auditability &amp; Governance</h2>
+          <p class="text-sm text-secondary mb-0">
+            Planwright records workspace administration, API token lifecycle events, and invoice state transitions inside your organization's Audit Log. Reach our operations desk at <span class="mono">trust@planwright.local</span>.
+          </p>
+        </div>
+        <a href="/signup" class="btn btn-primary">Provision a workspace</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

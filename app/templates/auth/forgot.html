@@ -1,0 +1,60 @@
+{#
+  Template: auth/forgot.html
+  Route: GET/POST /forgot
+  Role: Password reset request page.
+  Context Contract:
+    - sent (bool, optional): true after reset request submitted
+    - email (str, optional): submitted email address
+    - error (str, optional): inline error message
+    - reset_link (str, optional): optional dev/local reset hint if provided by backend
+    - flashes (list, optional)
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/auth.html" %}
+{% from "components/macros.html" import icon %}
+
+{% block title %}Reset password{% endblock %}
+
+{% block auth_content %}
+{% if sent %}
+  <div class="text-center">
+    <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--status-success-bg); color: var(--status-success-text); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px;">
+      {{ icon('check-circle', 24) }}
+    </div>
+    <h1 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">Check your inbox</h1>
+    <p class="text-sm text-secondary mb-4">
+      If an account exists for <strong>{{ email or 'that address' }}</strong>, we have sent password recovery instructions.
+    </p>
+    <a href="/login" class="btn btn-primary" style="width: 100%;">Return to sign in</a>
+  </div>
+{% else %}
+  <div class="mb-6">
+    <h1 style="font-size: 1.375rem; font-weight: 700; margin-bottom: 6px;">Reset your password</h1>
+    <p class="text-sm text-secondary mb-0">Enter your account email and we will send you a recovery link.</p>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-error mb-4" role="alert">
+    {{ icon('alert-triangle', 17) }}
+    <div class="alert-body">{{ error }}</div>
+  </div>
+  {% endif %}
+
+  <form action="/forgot" method="post">
+    {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+
+    <div class="form-group">
+      <label for="forgot-email" class="form-label">Work email</label>
+      <input id="forgot-email" name="email" type="email" class="form-control" value="{{ email|default('') }}" placeholder="name@company.local" required autocomplete="email" autofocus>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%;">Send recovery link</button>
+  </form>
+{% endif %}
+{% endblock %}
+
+{% block auth_footer %}
+<p class="text-center text-sm text-secondary mt-4">
+  Remembered your password? <a href="/login" class="font-semibold">Back to sign in</a>
+</p>
+{% endblock %}

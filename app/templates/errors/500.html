@@ -1,0 +1,36 @@
+{#
+  Template: errors/500.html
+  Route: HTTP 500 Internal Server Error handler
+  Role: Unexpected server error fallback screen.
+  Context Contract (all optional):
+    - request_id (str): optional diagnostic correlation ID
+    - current_org {slug, name}
+#}
+{% extends "base.html" %}
+{% from "components/macros.html" import brand_mark %}
+
+{% block title %}500 Internal Server Error{% endblock %}
+
+{% block body %}
+<main class="error-shell">
+  <div class="error-card">
+    <div class="mb-4">{{ brand_mark(32) }}</div>
+    <div class="mono text-xs font-semibold text-danger mb-2">ERROR 500 &middot; SERVER ERROR</div>
+    <h1 style="font-size: 1.5rem; margin-bottom: 10px;">Something went wrong on our side</h1>
+    <p class="text-sm text-secondary mb-4">
+      The request could not be completed. Refresh the page in a moment or return to your workspace.
+    </p>
+    {% if request_id %}
+      <p class="text-xs text-muted mono mb-6">Reference ID: {{ request_id }}</p>
+    {% endif %}
+    <div class="flex items-center justify-center gap-3 flex-wrap">
+      <button type="button" class="btn btn-secondary" onclick="window.location.reload();">Try again</button>
+      {% if current_org %}
+        <a href="/o/{{ current_org.slug }}/dashboard" class="btn btn-primary">Back to dashboard</a>
+      {% else %}
+        <a href="/" class="btn btn-primary">Return home</a>
+      {% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

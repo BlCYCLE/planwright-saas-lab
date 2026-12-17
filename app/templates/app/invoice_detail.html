@@ -1,0 +1,169 @@
+{#
+  Template: app/invoice_detail.html
+  Route: GET /o/<slug>/invoices/<id>  |  POST /o/<slug>/invoices/<id>/pay
+  Role: Print-ready B2B Invoice detail view (clean A4 output via print.css).
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - invoice (dict): {
+        id, number, status, period?, issued_at, due_date, paid_at?,
+        billing_org_name?, billing_email?, billing_address?, payment_method?, transaction_ref?,
+        subtotal_display?, discount_display?, coupon_code?, tax_display?, total_display?,
+        subtotal?, discount?, tax?, total?, notes?,
+        line_items: [{description, quantity, unit_price_display?, amount_display?, unit_price?, amount?}]
+      }
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import brand_mark, icon, status_badge %}
+
+{% set active_nav = 'invoices' %}
+
+{% block title %}{{ invoice.number or ('Invoice #' ~ invoice.id) }} — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <a href="/o/{{ current_org.slug }}/invoices">Invoices</a>
+  <span>{{ icon('chevron-right', 13) }}</span>
+  <span class="topbar-breadcrumb-current">{{ invoice.number or ('INV-' ~ invoice.id) }}</span>
+{% endblock %}
+
+{% block content %}
+{# Action Bar (hidden during print) #}
+<div class="page-header no-print">
+  <div>
+    <div class="flex items-center gap-2 mb-1">
+      <h1 class="page-title mb-0 mono">{{ invoice.number or ('INV-' ~ invoice.id) }}</h1>
+      {{ status_badge(invoice.status or 'open') }}
+    </div>
+    <p class="page-subtitle">Issued {{ invoice.issued_at or '—' }} &middot; Due {{ invoice.due_date or '—' }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/o/{{ current_org.slug }}/invoices" class="btn btn-secondary">Back to invoices</a>
+    <button type="button" class="btn btn-secondary" onclick="window.print();">
+      {{ icon('printer', 15) }} Print / Save PDF
+    </button>
+    {% if invoice.status in ['open', 'overdue'] %}
+    <form action="/o/{{ current_org.slug }}/invoices/{{ invoice.id }}/pay" method="post" style="margin: 0;">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <button type="submit" class="btn btn-primary">{{ icon('credit-card', 15) }} Pay invoice now</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{# Printable Invoice Sheet #}
+<article class="invoice-sheet">
+  <header class="invoice-header">
+    <div>
+      <div class="flex items-center gap-2 mb-2">
+        {{ brand_mark(28) }}
+        <span style="font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em;">Planwright</span>
+      </div>
+      <div class="text-xs text-secondary">
+        Planwright Technologies Inc.<br>
+        420 Teheran-ro, Gangnam-gu, Seoul 06192<br>
+        billing@planwright.local &middot; Reg #PW-882-0194
+      </div>
+    </div>
+
+    <div class="text-right">
+      <div style="font-size: 1.5rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text-primary);">INVOICE</div>
+      <div class="mono font-semibold mt-1">{{ invoice.number or ('INV-' ~ invoice.id) }}</div>
+      <div class="mt-2">{{ status_badge(invoice.status or 'open') }}</div>
+    </div>
+  </header>
+
+  <div class="invoice-parties">
+    <div>
+      <div class="text-xs font-semibold text-muted mb-1">BILL TO</div>
+      <div class="font-semibold">{{ invoice.billing_org_name or (current_org.name if current_org else 'Organization') }}</div>
+      {% if invoice.billing_email %}<div class="text-sm text-secondary">{{ invoice.billing_email }}</div>{% endif %}
+      {% if invoice.billing_address %}<div class="text-sm text-secondary" style="white-space: pre-line;">{{ invoice.billing_address }}</div>{% endif %}
+    </div>
+
+    <div>
+      <dl style="display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0; font-size: var(--text-sm);">
+        <dt class="text-muted">Billing period</dt>
+        <dd style="margin: 0;" class="font-medium">{{ invoice.period or 'Monthly cycle' }}</dd>
+        <dt class="text-muted">Issue date</dt>
+        <dd style="margin: 0;" class="tabular">{{ invoice.issued_at or '—' }}</dd>
+        <dt class="text-muted">Due date</dt>
+        <dd style="margin: 0;" class="tabular">{{ invoice.due_date or '—' }}</dd>
+        {% if invoice.paid_at %}
+        <dt class="text-muted">Paid on</dt>
+        <dd style="margin: 0;" class="tabular text-success font-medium">{{ invoice.paid_at }}</dd>
+        {% endif %}
+        <dt class="text-muted">Payment method</dt>
+        <dd style="margin: 0;">{{ invoice.payment_method or 'Card on file' }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  {# Line Items #}
+  <div class="table-wrap" style="border: 1px solid var(--border-default); border-radius: var(--radius-sm);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="num">Qty</th>
+          <th class="num">Unit price</th>
+          <th class="num">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in invoice.line_items|default([]) %}
+        <tr>
+          <td class="font-medium">{{ line.description }}</td>
+          <td class="num">{{ line.quantity|default(1) }}</td>
+          <td class="num">
+            {% if line.unit_price_display %}{{ line.unit_price_display }}
+            {% elif line.unit_price is defined and line.unit_price is not none %}${{ '%.2f'|format(line.unit_price|float) }}
+            {% else %}—{% endif %}
+          </td>
+          <td class="num font-medium">
+            {% if line.amount_display %}{{ line.amount_display }}
+            {% elif line.amount is defined and line.amount is not none %}${{ '%.2f'|format(line.amount|float) }}
+            {% else %}$0.00{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td class="font-medium">Planwright Workspace Subscription ({{ current_org.plan|title if current_org and current_org.plan else 'Standard' }})</td>
+          <td class="num">1</td>
+          <td class="num">{{ invoice.total_display or '$0.00' }}</td>
+          <td class="num font-medium">{{ invoice.total_display or '$0.00' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# Totals #}
+  <div class="invoice-totals">
+    <div class="invoice-total-row">
+      <span>Subtotal</span>
+      <span class="tabular">{{ invoice.subtotal_display or (('$' ~ '%.2f'|format(invoice.subtotal|float)) if invoice.subtotal is defined and invoice.subtotal is not none else (invoice.total_display or '$0.00')) }}</span>
+    </div>
+    {% if invoice.discount_display or (invoice.discount is defined and invoice.discount) %}
+    <div class="invoice-total-row text-success">
+      <span>Discount{% if invoice.coupon_code %} ({{ invoice.coupon_code }}){% endif %}</span>
+      <span class="tabular">-{{ invoice.discount_display or ('$' ~ '%.2f'|format(invoice.discount|float)) }}</span>
+    </div>
+    {% endif %}
+    <div class="invoice-total-row">
+      <span>Tax</span>
+      <span class="tabular">{{ invoice.tax_display or (('$' ~ '%.2f'|format(invoice.tax|float)) if invoice.tax is defined and invoice.tax is not none else '$0.00') }}</span>
+    </div>
+    <div class="invoice-total-row invoice-total-row--grand">
+      <span>Total</span>
+      <span class="tabular">{{ invoice.total_display or (('$' ~ '%.2f'|format(invoice.total|float)) if invoice.total is defined and invoice.total is not none else '$0.00') }}</span>
+    </div>
+  </div>
+
+  <footer class="mt-6 pt-4 text-xs text-muted" style="border-top: 1px solid var(--border-subtle);">
+    {% if invoice.transaction_ref %}
+      <div class="mb-1">Transaction reference: <span class="mono">{{ invoice.transaction_ref }}</span></div>
+    {% endif %}
+    <div>{{ invoice.notes or 'Thank you for running your projects on Planwright. Questions about this statement? Contact billing@planwright.local or request an adjustment from Billing & Plan.' }}</div>
+  </footer>
+</article>
+{% endblock %}

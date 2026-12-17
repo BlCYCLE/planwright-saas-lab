@@ -1,0 +1,33 @@
+{#
+  Template: errors/404.html
+  Route: HTTP 404 Not Found error handler
+  Role: Missing page/resource screen with search and workspace recovery links.
+  Context Contract (all optional):
+    - message (str): optional detail
+    - current_user, current_org
+#}
+{% extends "base.html" %}
+{% from "components/macros.html" import brand_mark, icon %}
+
+{% block title %}404 Not Found{% endblock %}
+
+{% block body %}
+<main class="error-shell">
+  <div class="error-card">
+    <div class="mb-4">{{ brand_mark(32) }}</div>
+    <div class="mono text-xs font-semibold text-muted mb-2">ERROR 404 &middot; NOT FOUND</div>
+    <h1 style="font-size: 1.5rem; margin-bottom: 10px;">That page or record could not be found</h1>
+    <p class="text-sm text-secondary mb-6">
+      {{ message or 'The project, invoice, or workspace URL may have been moved, renamed, or deleted.' }}
+    </p>
+    <div class="flex items-center justify-center gap-3 flex-wrap">
+      {% if current_org %}
+        <a href="/o/{{ current_org.slug }}/dashboard" class="btn btn-primary">Back to dashboard</a>
+        <a href="/search" class="btn btn-secondary">{{ icon('search', 14) }} Search workspace</a>
+      {% else %}
+        <a href="/" class="btn btn-primary">Return to Planwright home</a>
+      {% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

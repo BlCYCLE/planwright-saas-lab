@@ -1,0 +1,59 @@
+{#
+  Template: layouts/auth.html
+  Role: Split-panel authentication shell (/login, /signup, /forgot).
+  Context (all optional):
+    - flashes (list)
+#}
+{% extends "base.html" %}
+{% from "components/macros.html" import brand_mark, flash_messages, icon %}
+
+{% block body %}
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <div>
+      <a href="/" class="brand-lockup">
+        {{ brand_mark(28) }}
+        <span>Planwright</span>
+      </a>
+    </div>
+
+    <div style="max-width: 380px;">
+      <h2 style="font-size: 1.625rem; line-height: 1.25; color: #ffffff; margin-bottom: 14px; letter-spacing: -0.02em;">
+        Projects, seats, and invoices aligned in one ledger.
+      </h2>
+      <p style="color: #94a3b8; font-size: 0.9375rem; margin-bottom: 24px;">
+        Switch seamlessly across client and internal organizations, inspect real-time API usage, and issue auditable monthly statements without spreadsheets.
+      </p>
+
+      <div style="display: grid; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: #cbd5e1;">
+          <span style="color: #14b8a6;">{{ icon('check-circle', 16) }}</span>
+          <span>Isolated multi-tenant organizations &amp; role controls</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: #cbd5e1;">
+          <span style="color: #14b8a6;">{{ icon('check-circle', 16) }}</span>
+          <span>Print-ready invoices, coupons, and usage metering</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: #cbd5e1;">
+          <span style="color: #14b8a6;">{{ icon('check-circle', 16) }}</span>
+          <span>Scoped REST API tokens &amp; full audit trail</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-xs" style="color: #64748b;">
+      &copy; Planwright Technologies Inc. &middot; <a href="/" style="color: #94a3b8;">Back to home</a>
+    </div>
+  </aside>
+
+  <main class="auth-main">
+    <div style="width: 100%; max-width: 420px;">
+      {{ flash_messages(flashes) }}
+      <div class="auth-card">
+        {% block auth_content %}{% endblock %}
+      </div>
+      {% block auth_footer %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

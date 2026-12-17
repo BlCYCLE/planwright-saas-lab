@@ -1,0 +1,114 @@
+{#
+  Template: app/audit.html
+  Route: GET /o/<slug>/audit
+  Role: Organization governance audit log with search, actor, action, and date filters.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - items (list): [{id, created_at, actor_name?, actor_email?, actor_initials?, action, target_type?, target_id?, target_label?, ip_address?, details?}]
+    - page (int), pages (int), total (int)
+    - q (str, optional)
+    - filters (dict, optional): {actor?, action?, from_date?, to_date?}
+    - action_types (list, optional): list of filterable action strings
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, avatar, badge, pagination, empty_state %}
+
+{% set active_nav = 'audit' %}
+{% set _f = filters if filters is defined and filters else {} %}
+{% set _actor = _f.actor|default('') %}
+{% set _action = _f.action|default('') %}
+{% set _from = _f.from_date|default('') %}
+{% set _to = _f.to_date|default('') %}
+
+{% block title %}Audit Log — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Audit Log</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Audit log</h1>
+    <p class="page-subtitle">Immutable record of security, membership, project, and billing actions in {{ current_org.name }}.</p>
+  </div>
+</div>
+
+{# Filter Bar #}
+<form action="/o/{{ current_org.slug }}/audit" method="get" class="filter-bar">
+  <div class="input-search-wrap">
+    {{ icon('search', 15) }}
+    <label for="audit-q" class="sr-only">Search audit events</label>
+    <input id="audit-q" type="search" name="q" value="{{ q|default('') }}" class="form-control" placeholder="Search target, actor, IP, or details...">
+  </div>
+
+  <input type="text" name="actor" value="{{ _actor }}" class="form-control" style="width: auto; max-width: 170px;" placeholder="Actor email" aria-label="Filter by actor">
+
+  <select name="action" class="form-select" style="width: auto; min-width: 160px;" aria-label="Filter by action">
+    <option value="">All event types</option>
+    {% for act in action_types|default(['auth.login', 'member.invited', 'member.role_updated', 'project.created', 'invoice.paid', 'billing.plan_changed', 'token.created', 'org.updated']) %}
+    <option value="{{ act }}" {% if _action == act %}selected{% endif %}>{{ act }}</option>
+    {% endfor %}
+  </select>
+
+  <input type="date" name="from_date" value="{{ _from }}" class="form-control" style="width: auto;" aria-label="From date">
+  <input type="date" name="to_date" value="{{ _to }}" class="form-control" style="width: auto;" aria-label="To date">
+
+  <button type="submit" class="btn btn-secondary">Apply</button>
+  {% if q or _actor or _action or _from or _to %}
+    <a href="/o/{{ current_org.slug }}/audit" class="btn btn-ghost">Reset</a>
+  {% endif %}
+</form>
+
+{# Audit Table #}
+<div class="card">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Event</th>
+          <th>Resource</th>
+          <th>IP address</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in items %}
+        <tr>
+          <td class="mono text-xs text-secondary" style="white-space: nowrap;">{{ ev.created_at }}</td>
+          <td>
+            <div class="flex items-center gap-2">
+              {{ avatar(ev.actor_initials or (ev.actor_name[:2] if ev.actor_name else 'SY'), 'xs', 'slate') }}
+              <div>
+                <div class="text-sm font-medium">{{ ev.actor_name or 'System' }}</div>
+                {% if ev.actor_email %}<div class="text-xs text-muted">{{ ev.actor_email }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td><span class="badge badge-neutral mono">{{ ev.action }}</span></td>
+          <td class="text-sm">
+            {% if ev.target_label %}
+              <span class="font-medium">{{ ev.target_label }}</span>
+            {% elif ev.target_type %}
+              <span class="mono text-xs">{{ ev.target_type }}{% if ev.target_id %}#{{ ev.target_id }}{% endif %}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="mono text-xs text-secondary">{{ ev.ip_address or '—' }}</td>
+          <td class="text-xs text-secondary" style="max-width: 280px;">{{ ev.details or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ pagination(page, pages, total, '/o/' ~ current_org.slug ~ '/audit', {'q': q|default(''), 'actor': _actor, 'action': _action, 'from_date': _from, 'to_date': _to}) }}
+  {% else %}
+    {{ empty_state('No audit events found', 'Try broadening your date range or clearing the search filters.', 'search') }}
+  {% endif %}
+</div>
+{% endblock %}

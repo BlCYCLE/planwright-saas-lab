@@ -1,0 +1,36 @@
+{#
+  Template: errors/403.html
+  Route: HTTP 403 Forbidden error handler
+  Role: Access denied screen with clear explanation and navigation escape hatches.
+  Context Contract (all optional):
+    - message (str): specific permission denial reason
+    - current_user {name, email, role}
+    - current_org {slug, name}
+#}
+{% extends "base.html" %}
+{% from "components/macros.html" import brand_mark, icon %}
+
+{% block title %}403 Access Denied{% endblock %}
+
+{% block body %}
+<main class="error-shell">
+  <div class="error-card">
+    <div class="mb-4">{{ brand_mark(32) }}</div>
+    <div class="mono text-xs font-semibold text-danger mb-2">ERROR 403 &middot; FORBIDDEN</div>
+    <h1 style="font-size: 1.5rem; margin-bottom: 10px;">You do not have permission to view this page</h1>
+    <p class="text-sm text-secondary mb-6">
+      {{ message or 'Your current workspace role does not allow access to this resource. Switch organizations or ask an organization owner to update your role.' }}
+    </p>
+    <div class="flex items-center justify-center gap-3 flex-wrap">
+      {% if current_org %}
+        <a href="/o/{{ current_org.slug }}/dashboard" class="btn btn-primary">Return to {{ current_org.name }}</a>
+      {% elif current_user %}
+        <a href="/settings/profile" class="btn btn-primary">Go to account</a>
+      {% else %}
+        <a href="/login" class="btn btn-primary">Sign in</a>
+      {% endif %}
+      <a href="/" class="btn btn-secondary">Back to home</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

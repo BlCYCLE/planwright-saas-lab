@@ -1,0 +1,288 @@
+{#
+  Template: public/home.html
+  Route: GET /
+  Role: Public marketing landing page for Planwright (Hero + workspace preview,
+        fictional customer logos, feature suite, pricing summary, FAQ).
+  Context Contract:
+    - Inherits base/public defaults (current_user?, current_org?, orgs?, flashes?)
+    - plans (list, optional): [{slug, name, monthly_price, annual_price, description, features:[str], featured?:bool}]
+    - stats (dict, optional): {orgs_count?, uptime?, invoices_issued?}
+#}
+{% extends "layouts/public.html" %}
+{% from "components/macros.html" import icon, badge %}
+
+{% block title %}Project Delivery & Metered Billing for B2B Teams{% endblock %}
+
+{% block content %}
+{# Hero Section #}
+<section class="hero-section">
+  <div class="pub-container hero-grid">
+    <div>
+      <div class="mb-3">{{ badge('Planwright Workspace 2.4', 'primary', true) }}</div>
+      <h1 class="hero-title">Deliver client projects and settle every invoice from one workspace.</h1>
+      <p class="hero-lead">
+        Planwright brings multi-tenant project boards, team permissions, metered API usage, and print-ready invoicing under one roof—built for operations and engineering teams that run on clear numbers.
+      </p>
+      <div class="hero-ctas">
+        <a href="/signup" class="btn btn-primary btn-lg">Start free workspace {{ icon('arrow-right', 16) }}</a>
+        <a href="/pricing" class="btn btn-secondary btn-lg">Compare plans</a>
+      </div>
+      <div class="hero-proof">
+        <span><strong class="tabular">{{ (stats.uptime if stats is defined and stats and stats.uptime else '99.98%') }}</strong> ledger uptime</span>
+        <span><strong class="tabular">Multi-tenant</strong> org isolation</span>
+        <span><strong class="tabular">REST API</strong> token access</span>
+      </div>
+    </div>
+
+    {# Realistic Product Workspace Preview (Self-Contained HTML/SVG) #}
+    <div class="hero-mockup" aria-label="Planwright workspace preview">
+      <div class="mockup-chrome">
+        <div class="mockup-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span>planwright.local/o/kestrel-ops/dashboard</span>
+        <span>v2.4</span>
+      </div>
+      <div class="mockup-body">
+        <div class="mockup-sidebar">
+          <div style="font-size: 0.72rem; font-weight: 700; color: #ffffff; padding: 4px 8px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 4px;">Kestrel Ops</div>
+          <div class="mockup-nav-item is-active">Dashboard</div>
+          <div class="mockup-nav-item">Projects</div>
+          <div class="mockup-nav-item">Members</div>
+          <div class="mockup-nav-item">Invoices</div>
+          <div class="mockup-nav-item">Usage</div>
+          <div class="mockup-nav-item">Audit Log</div>
+        </div>
+        <div class="mockup-canvas">
+          <div class="flex items-center justify-between mb-3">
+            <div style="font-size: 0.85rem; font-weight: 700;">Workspace Overview</div>
+            {{ badge('Growth Plan', 'primary', false) }}
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;">
+            <div style="background: #fff; border: 1px solid var(--border-default); border-radius: 6px; padding: 8px 10px;">
+              <div style="font-size: 0.68rem; color: var(--text-muted);">Active Projects</div>
+              <div class="tabular" style="font-size: 1.05rem; font-weight: 700;">14</div>
+            </div>
+            <div style="background: #fff; border: 1px solid var(--border-default); border-radius: 6px; padding: 8px 10px;">
+              <div style="font-size: 0.68rem; color: var(--text-muted);">Open Tasks</div>
+              <div class="tabular" style="font-size: 1.05rem; font-weight: 700;">38</div>
+            </div>
+            <div style="background: #fff; border: 1px solid var(--border-default); border-radius: 6px; padding: 8px 10px;">
+              <div style="font-size: 0.68rem; color: var(--text-muted);">Billed MTD</div>
+              <div class="tabular" style="font-size: 1.05rem; font-weight: 700; color: var(--color-primary);">$4,820</div>
+            </div>
+          </div>
+
+          <div style="background: #fff; border: 1px solid var(--border-default); border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+            <div class="flex items-center justify-between mb-2">
+              <span style="font-size: 0.72rem; font-weight: 600;">Weekly Metered API &amp; Storage</span>
+              <span class="text-xs text-muted tabular">68% of quota</span>
+            </div>
+            <svg viewBox="0 0 280 64" width="100%" height="58" aria-hidden="true">
+              <line x1="0" y1="54" x2="280" y2="54" stroke="#E2E6EC" stroke-width="1"/>
+              <rect x="8" y="28" width="24" height="26" rx="3" fill="#99F6E4"/>
+              <rect x="46" y="20" width="24" height="34" rx="3" fill="#99F6E4"/>
+              <rect x="84" y="24" width="24" height="30" rx="3" fill="#5EEAD4"/>
+              <rect x="122" y="14" width="24" height="40" rx="3" fill="#14B8A6"/>
+              <rect x="160" y="18" width="24" height="36" rx="3" fill="#0D9488"/>
+              <rect x="198" y="10" width="24" height="44" rx="3" fill="#0F766E"/>
+              <rect x="236" y="6" width="24" height="48" rx="3" fill="#115E59"/>
+            </svg>
+          </div>
+
+          <div style="background: #fff; border: 1px solid var(--border-default); border-radius: 6px; padding: 8px 10px; font-size: 0.72rem;">
+            <div class="flex items-center justify-between" style="padding: 4px 0; border-bottom: 1px solid var(--border-subtle);">
+              <span class="font-medium">INV-2026-0142 &middot; Q4 Delivery</span>
+              <span class="badge badge-success" style="font-size: 0.65rem;">Paid</span>
+            </div>
+            <div class="flex items-center justify-between" style="padding: 4px 0;">
+              <span class="font-medium">PRJ-09 &middot; Telemetry Rollout</span>
+              <span class="badge badge-info" style="font-size: 0.65rem;">In Progress</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# Fictional Customer Logo Strip #}
+<section class="logo-strip" aria-label="Organizations running on Planwright">
+  <div class="pub-container">
+    <p class="text-xs text-muted text-center font-medium mb-0">Trusted by delivery and operations teams across fictional B2B organizations</p>
+    <div class="logo-strip-grid">
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><polygon points="10,2 18,16 2,16" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Kestrel Foundry</span>
+      </div>
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="6" height="14" stroke="currentColor" stroke-width="1.8"/><rect x="11" y="7" width="6" height="10" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Marrow Logistics</span>
+      </div>
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8"/><line x1="10" y1="3" x2="10" y2="17" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>Trellis Bio</span>
+      </div>
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 14L8 6L12 12L17 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Northbeam Grid</span>
+      </div>
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="5" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>Halcyon Freight</span>
+      </div>
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5H15V15H5Z" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="2.2" fill="currentColor"/></svg>
+        <span>Cinderworks</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# Feature Suite #}
+<section id="features" class="pub-section">
+  <div class="pub-container">
+    <div class="section-header">
+      <h2 class="section-title">Built for teams whose work ends in a statement, not just a ticket.</h2>
+      <p class="section-desc">Replace fragmented spreadsheets, ad-hoc time trackers, and manual invoice PDFs with one auditable workspace.</p>
+    </div>
+
+    <div class="grid grid-3">
+      <article class="feature-card">
+        <div class="feature-icon">{{ icon('building', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Multi-tenant Organizations</h3>
+        <p class="text-sm text-secondary mb-0">Run separate client engagements or business units with instant sidebar switching and granular owner, admin, member, and viewer roles.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">{{ icon('check-square', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Projects, Tasks &amp; Files</h3>
+        <p class="text-sm text-secondary mb-0">Track deliverables from kickoff to sign-off with structured task states, file attachments, due-date reminders, and contextual discussions.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">{{ icon('file-text', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Print-Ready Invoicing</h3>
+        <p class="text-sm text-secondary mb-0">Generate itemized statements with coupon adjustments, tax summaries, payment status tracking, and clean print-to-PDF formatting.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">{{ icon('bar-chart', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Metered Usage Reports</h3>
+        <p class="text-sm text-secondary mb-0">Monitor seats, storage capacity, and API call volume over 7-, 30-, or 90-day windows before quota limits surprise finance.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">{{ icon('shield', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Complete Audit Trail</h3>
+        <p class="text-sm text-secondary mb-0">Inspect membership changes, plan upgrades, token grants, and invoice events by actor, IP address, and date range.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">{{ icon('terminal', 20) }}</div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Scoped REST API</h3>
+        <p class="text-sm text-secondary mb-0">Issue personal API tokens with narrow project or billing scopes to connect CI pipelines, ERP exports, and internal tooling.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+{# Pricing Summary #}
+<section class="pub-section pub-section--subtle">
+  <div class="pub-container">
+    <div class="section-header section-header--center">
+      <h2 class="section-title">Predictable workspace pricing</h2>
+      <p class="section-desc">Start free with your first organization and upgrade only when your team needs deeper audit retention and metered capacity.</p>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="plan-card">
+        <div class="font-semibold mb-1">Starter</div>
+        <div class="text-sm text-secondary mb-4">For small internal teams getting organized.</div>
+        <div class="plan-price mb-1">$0 <span class="text-sm text-muted font-medium">/ month</span></div>
+        <ul class="plan-features">
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Up to 5 team members</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 10 active projects</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Standard invoicing &amp; exports</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 30-day audit history</li>
+        </ul>
+        <a href="/signup" class="btn btn-secondary">Start free</a>
+      </div>
+
+      <div class="plan-card plan-card--featured">
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-semibold">Growth</span>
+          {{ badge('Most popular', 'primary', false) }}
+        </div>
+        <div class="text-sm text-secondary mb-4">For client delivery teams billing monthly.</div>
+        <div class="plan-price mb-1">$49 <span class="text-sm text-muted font-medium">/ month</span></div>
+        <ul class="plan-features">
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Up to 25 team members</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited projects &amp; attachments</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Usage metering &amp; coupon rules</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 1-year audit trail &amp; API tokens</li>
+        </ul>
+        <a href="/signup" class="btn btn-primary">Start 14-day trial</a>
+      </div>
+
+      <div class="plan-card">
+        <div class="font-semibold mb-1">Enterprise</div>
+        <div class="text-sm text-secondary mb-4">For multi-division B2B operations.</div>
+        <div class="plan-price mb-1">$199 <span class="text-sm text-muted font-medium">/ month</span></div>
+        <ul class="plan-features">
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited seats &amp; workspaces</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Dedicated webhook &amp; ERP sync</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited audit retention</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Priority SLA &amp; custom billing</li>
+        </ul>
+        <a href="/pricing" class="btn btn-secondary">View full comparison</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# FAQ #}
+<section id="faq" class="pub-section">
+  <div class="pub-container">
+    <div class="section-header section-header--center">
+      <h2 class="section-title">Frequently asked questions</h2>
+      <p class="section-desc">Clear answers on tenant isolation, billing cycles, and API usage.</p>
+    </div>
+
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>How do multiple organizations work under a single login? {{ icon('chevron-down', 16) }}</summary>
+        <div class="faq-answer">A single Planwright account can belong to multiple organizations with different roles in each (for example, Owner in your primary company and Viewer in a partner workspace). Switch contexts anytime from the top-left workspace switcher.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Can finance teams print or archive monthly invoices? {{ icon('chevron-down', 16) }}</summary>
+        <div class="faq-answer">Yes. Every invoice detail page uses a dedicated print stylesheet that removes navigation chrome and formats line items, tax, discounts, and transaction references cleanly onto A4 or Letter paper.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What roles are supported inside a workspace? {{ icon('chevron-down', 16) }}</summary>
+        <div class="faq-answer">Planwright supports Owner, Admin, Member, and Viewer roles. Owners control billing and workspace deletion; Admins manage members and projects; Members create and update tasks; Viewers have read-only visibility.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Does Planwright expose a REST API for automation? {{ icon('chevron-down', 16) }}</summary>
+        <div class="faq-answer">Yes. Generate personal Bearer tokens under Account &rarr; API Tokens and call endpoints under <code>/api/v1/</code> using the same workspace permissions as the web application.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Can we change plans or apply promotional credits mid-cycle? {{ icon('chevron-down', 16) }}</summary>
+        <div class="faq-answer">Organization owners can switch between Starter, Growth, and Enterprise tiers, redeem promo codes, and submit invoice refund requests directly from the Billing &amp; Plan screen.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+{# Closing CTA Band #}
+<section class="pub-section pub-section--dark">
+  <div class="pub-container text-center">
+    <h2 class="section-title" style="color: #ffffff;">Ready to bring delivery and billing onto one sheet?</h2>
+    <p class="mb-6" style="color: #94a3b8; max-width: 50ch; margin-left: auto; margin-right: auto;">
+      Create a workspace in under a minute, invite your team, and track your first deliverable today.
+    </p>
+    <div class="flex items-center justify-center gap-3 flex-wrap">
+      <a href="/signup" class="btn btn-primary btn-lg">Create free workspace</a>
+      <a href="/login" class="btn btn-secondary btn-lg">Sign in to existing org</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

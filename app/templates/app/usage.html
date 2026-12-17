@@ -1,0 +1,156 @@
+{#
+  Template: app/usage.html
+  Route: GET /o/<slug>/usage?period=7d|30d|90d
+  Role: Metered resource usage report with KPI quotas, responsive inline SVG bar chart,
+        and itemized breakdown table.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - period (str, default '30d'): '7d' | '30d' | '90d'
+    - summary (dict): {api_calls, api_limit, storage_gb, storage_limit_gb, seats_used, seats_limit, webhook_deliveries?}
+    - series (list): [{label, value (int|float), secondary_value?}]
+    - items (list): [{date, metric, category?, quantity, unit, quota?, pct?, estimated_cost?}]
+    - page (int), pages (int), total (int)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, kpi_card, pagination, empty_state %}
+
+{% set active_nav = 'usage' %}
+{% set _period = period|default('30d') %}
+{% set _s = summary if summary is defined and summary else {} %}
+
+{% block title %}Usage Report — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Usage Report</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Usage report</h1>
+    <p class="page-subtitle">Metered API requests, storage footprint, and seat consumption for {{ current_org.name }}.</p>
+  </div>
+  <div class="page-actions">
+    <div class="billing-toggle" role="group" aria-label="Reporting window">
+      <a href="/o/{{ current_org.slug }}/usage?period=7d" class="billing-toggle-btn {% if _period == '7d' %}is-active{% endif %}" style="text-decoration: none;">7 days</a>
+      <a href="/o/{{ current_org.slug }}/usage?period=30d" class="billing-toggle-btn {% if _period == '30d' %}is-active{% endif %}" style="text-decoration: none;">30 days</a>
+      <a href="/o/{{ current_org.slug }}/usage?period=90d" class="billing-toggle-btn {% if _period == '90d' %}is-active{% endif %}" style="text-decoration: none;">90 days</a>
+    </div>
+  </div>
+</div>
+
+{# Quota KPI Strip #}
+<div class="grid grid-4 mb-6">
+  {{ kpi_card('API requests', _s.api_calls|default(0), ('of ' ~ _s.api_limit) if _s.api_limit else none, 'neutral', 'Window: ' ~ _period, 'terminal') }}
+  {{ kpi_card('Storage used', ((_s.storage_gb|default(0)) ~ ' GB'), ('of ' ~ _s.storage_limit_gb ~ ' GB') if _s.storage_limit_gb else none, 'neutral', 'Project attachments', 'folder') }}
+  {{ kpi_card('Active seats', _s.seats_used|default(0), ('of ' ~ _s.seats_limit) if _s.seats_limit else none, 'neutral', 'Billable members', 'users') }}
+  {{ kpi_card('Webhook events', _s.webhook_deliveries|default(0), none, 'neutral', 'Outbound dispatches', 'globe') }}
+</div>
+
+{# Inline SVG Bar Chart #}
+<section class="card mb-6">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Daily consumption ({{ _period }})</h2>
+      <p class="text-xs text-muted mb-0">Hover any bar to inspect exact metered counts</p>
+    </div>
+    <div class="flex items-center gap-3 text-xs text-secondary">
+      <span class="flex items-center gap-1">
+        <span style="width: 10px; height: 10px; border-radius: 2px; background: var(--color-primary); display: inline-block;"></span>
+        API calls
+      </span>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if series %}
+      {% set max_v = (series | map(attribute='value') | max) or 1 %}
+      {% set n = series|length %}
+      {% set svg_w = 880 %}
+      {% set svg_h = 220 %}
+      {% set pad_l = 48 %}
+      {% set pad_r = 16 %}
+      {% set plot_w = svg_w - pad_l - pad_r %}
+      {% set slot = plot_w / n %}
+      {% set bar_w = (slot * 0.58) if (slot * 0.58) <= 44 else 44 %}
+      <div class="chart-container" data-chart-wrap>
+        <div class="chart-tooltip" role="tooltip"></div>
+        <svg class="chart-svg" viewBox="0 0 {{ svg_w }} {{ svg_h }}" role="img" aria-label="Metered usage bar chart">
+          {# Horizontal Gridlines & Y-Axis Labels #}
+          <text x="40" y="24" text-anchor="end" font-size="11" fill="#667085">{{ max_v|int }}</text>
+          <line x1="{{ pad_l }}" y1="20" x2="{{ svg_w - pad_r }}" y2="20" stroke="#E2E6EC" stroke-dasharray="3 3"/>
+
+          <text x="40" y="104" text-anchor="end" font-size="11" fill="#667085">{{ (max_v / 2)|int }}</text>
+          <line x1="{{ pad_l }}" y1="100" x2="{{ svg_w - pad_r }}" y2="100" stroke="#E2E6EC" stroke-dasharray="3 3"/>
+
+          <text x="40" y="184" text-anchor="end" font-size="11" fill="#667085">0</text>
+          <line x1="{{ pad_l }}" y1="180" x2="{{ svg_w - pad_r }}" y2="180" stroke="#CBD2DC"/>
+
+          {% for pt in series %}
+            {% set h = ((pt.value / max_v) * 156)|round(1) if max_v > 0 else 0 %}
+            {% if h < 4 and pt.value > 0 %}{% set h = 4 %}{% endif %}
+            {% set x = pad_l + (loop.index0 * slot) + ((slot - bar_w) / 2) %}
+            {% set y = 180 - h %}
+            <rect class="chart-bar" x="{{ x|round(1) }}" y="{{ y|round(1) }}" width="{{ bar_w|round(1) }}" height="{{ h }}" rx="4" data-chart-tip="{{ pt.label }}: {{ pt.value }}">
+              <title>{{ pt.label }}: {{ pt.value }}</title>
+            </rect>
+            {% if n <= 16 or loop.index0 % 2 == 0 %}
+            <text x="{{ (x + bar_w / 2)|round(1) }}" y="202" text-anchor="middle" font-size="11" fill="#667085">{{ pt.label }}</text>
+            {% endif %}
+          {% endfor %}
+        </svg>
+      </div>
+    {% else %}
+      <p class="text-sm text-muted mb-0">No metered series data available for the selected window.</p>
+    {% endif %}
+  </div>
+</section>
+
+{# Detailed Usage Breakdown Table #}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Metered usage ledger</h2>
+  </div>
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Metric</th>
+          <th class="num">Quantity</th>
+          <th style="min-width: 140px;">Quota utilization</th>
+          <th class="num">Estimated cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in items %}
+        {% set rpct = row.pct|default(0)|int %}
+        <tr>
+          <td class="mono text-sm text-secondary">{{ row.date }}</td>
+          <td>
+            <div class="font-medium">{{ row.metric }}</div>
+            {% if row.category %}<div class="text-xs text-muted">{{ row.category }}</div>{% endif %}
+          </td>
+          <td class="num font-medium">{{ row.quantity }} <span class="text-xs text-muted">{{ row.unit|default('') }}</span></td>
+          <td>
+            <div class="flex items-center justify-between text-xs text-secondary mb-1 tabular">
+              <span>{{ row.quota or 'Included' }}</span>
+              <span>{{ rpct }}%</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar {% if rpct >= 90 %}progress-bar--danger{% elif rpct >= 75 %}progress-bar--warning{% endif %}" style="width: {{ rpct if rpct <= 100 else 100 }}%;"></div>
+            </div>
+          </td>
+          <td class="num font-medium">{{ row.estimated_cost or '$0.00' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ pagination(page, pages, total, '/o/' ~ current_org.slug ~ '/usage', {'period': _period}) }}
+  {% else %}
+    {{ empty_state('No metered entries recorded', 'Usage events will populate here as your team makes API requests and uploads files.', 'invoices') }}
+  {% endif %}
+</section>
+{% endblock %}

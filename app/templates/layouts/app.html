@@ -1,0 +1,220 @@
+{#
+  Template: layouts/app.html
+  Role: Authenticated B2B workspace shell (fixed sidebar, org switcher, topbar,
+        global search, notification bell, user menu, flash area).
+  Context Contract (global defaults injected by app):
+    - current_user {id, name, email, role, avatar_initials}
+    - current_org {id, slug, name, plan} (optional on global pages like /settings/*, /search, /notifications, /admin*)
+    - orgs [{slug, name, plan?}] (optional list of user's organizations)
+    - unread_count (int, default 0)
+    - flashes (list, optional; also supports Flask get_flashed_messages)
+    - active_nav (str, optional): highlights active sidebar item
+#}
+{% extends "base.html" %}
+{% from "components/macros.html" import brand_mark, icon, avatar, badge, flash_messages %}
+
+{% set _org = current_org if current_org is defined and current_org else (orgs[0] if orgs is defined and orgs else none) %}
+{% set _slug = _org.slug if _org else '' %}
+{% set _nav = active_nav if active_nav is defined else '' %}
+{% set _unread = unread_count|default(0)|int %}
+{% set _is_admin = current_user and (current_user.role == 'platform_admin' or current_user.is_admin) %}
+
+{% block body %}
+<div class="app-shell">
+  <div id="pw-sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <aside id="pw-sidebar" class="app-sidebar" aria-label="Workspace navigation">
+    <div class="sidebar-brand">
+      <a href="{{ '/o/' ~ _slug ~ '/dashboard' if _slug else '/' }}" class="brand-lockup">
+        {{ brand_mark(24) }}
+        <span>Planwright</span>
+      </a>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" onclick="document.getElementById('pw-sidebar').classList.remove('is-open');document.getElementById('pw-sidebar-backdrop').classList.remove('is-open');" aria-label="Close navigation" style="color: #cbd5e1;">
+        {{ icon('x', 16) }}
+      </button>
+    </div>
+
+    {# Organization Switcher Dropdown #}
+    <div class="org-switcher dropdown">
+      <button type="button" class="org-switcher-btn" data-dropdown-toggle aria-expanded="false" aria-haspopup="true">
+        <span class="org-monogram">{{ (_org.name[:2]|upper) if _org and _org.name else 'PW' }}</span>
+        <span class="org-switcher-meta">
+          <span class="org-switcher-name">{{ _org.name if _org else 'Select organization' }}</span>
+          <span class="org-switcher-plan">{{ (_org.plan ~ ' plan') if _org and _org.plan else 'Workspace' }}</span>
+        </span>
+        {{ icon('chevron-down', 15) }}
+      </button>
+
+      <div class="dropdown-menu dropdown-menu--full" role="menu">
+        <div class="dropdown-header">
+          <div class="text-xs font-semibold text-muted">Switch workspace</div>
+        </div>
+        {% if orgs %}
+          {% for o in orgs %}
+          <a href="/o/{{ o.slug }}/dashboard" class="dropdown-item {% if _org and o.slug == _org.slug %}is-active{% endif %}" role="menuitem">
+            <span class="org-monogram" style="width: 22px; height: 22px; font-size: 0.65rem;">{{ o.name[:2]|upper }}</span>
+            <span class="flex-1 truncate">{{ o.name }}</span>
+            {% if _org and o.slug == _org.slug %}{{ icon('check', 14) }}{% endif %}
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="dropdown-item text-muted">No organizations available</div>
+        {% endif %}
+        <div class="dropdown-divider"></div>
+        <a href="/signup" class="dropdown-item" role="menuitem">
+          {{ icon('plus', 14) }}
+          <span>Create new organization</span>
+        </a>
+      </div>
+    </div>
+
+    {# Primary Sidebar Navigation #}
+    <nav class="sidebar-nav">
+      {% if _slug %}
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Workspace</div>
+        <a href="/o/{{ _slug }}/dashboard" class="sidebar-link {% if _nav == 'dashboard' %}is-active{% endif %}">
+          {{ icon('dashboard', 16) }} <span>Dashboard</span>
+        </a>
+        <a href="/o/{{ _slug }}/projects" class="sidebar-link {% if _nav == 'projects' %}is-active{% endif %}">
+          {{ icon('folder', 16) }} <span>Projects</span>
+        </a>
+        <a href="/o/{{ _slug }}/members" class="sidebar-link {% if _nav == 'members' %}is-active{% endif %}">
+          {{ icon('users', 16) }} <span>Members</span>
+        </a>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Finance &amp; Metering</div>
+        <a href="/o/{{ _slug }}/invoices" class="sidebar-link {% if _nav == 'invoices' %}is-active{% endif %}">
+          {{ icon('file-text', 16) }} <span>Invoices</span>
+        </a>
+        <a href="/o/{{ _slug }}/billing" class="sidebar-link {% if _nav == 'billing' %}is-active{% endif %}">
+          {{ icon('credit-card', 16) }} <span>Billing &amp; Plan</span>
+        </a>
+        <a href="/o/{{ _slug }}/usage" class="sidebar-link {% if _nav == 'usage' %}is-active{% endif %}">
+          {{ icon('bar-chart', 16) }} <span>Usage Report</span>
+        </a>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Governance</div>
+        <a href="/o/{{ _slug }}/audit" class="sidebar-link {% if _nav == 'audit' %}is-active{% endif %}">
+          {{ icon('shield', 16) }} <span>Audit Log</span>
+        </a>
+        <a href="/o/{{ _slug }}/settings" class="sidebar-link {% if _nav == 'org_settings' %}is-active{% endif %}">
+          {{ icon('settings', 16) }} <span>Org Settings</span>
+        </a>
+      </div>
+      {% endif %}
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Personal</div>
+        <a href="/notifications" class="sidebar-link {% if _nav == 'notifications' %}is-active{% endif %}">
+          {{ icon('bell', 16) }} <span>Notifications</span>
+          {% if _unread > 0 %}<span class="sidebar-link-badge tabular">{{ _unread }}</span>{% endif %}
+        </a>
+        <a href="/settings/profile" class="sidebar-link {% if _nav == 'profile' %}is-active{% endif %}">
+          {{ icon('user', 16) }} <span>Profile</span>
+        </a>
+        <a href="/settings/tokens" class="sidebar-link {% if _nav == 'tokens' %}is-active{% endif %}">
+          {{ icon('key', 16) }} <span>API Tokens</span>
+        </a>
+      </div>
+
+      {% if _is_admin %}
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Platform</div>
+        <a href="/admin" class="sidebar-link {% if _nav in ['admin', 'admin_orgs', 'admin_users'] %}is-active{% endif %}">
+          {{ icon('server', 16) }} <span>Admin Console</span>
+        </a>
+      </div>
+      {% endif %}
+    </nav>
+
+    {% if _org %}
+    <div class="sidebar-footer">
+      <div class="sidebar-plan-card">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold" style="color: #ffffff; text-transform: capitalize;">{{ _org.plan or 'Starter' }} Plan</span>
+          <a href="/o/{{ _slug }}/billing" class="text-xs" style="color: #5eead4;">Manage</a>
+        </div>
+        <div class="text-xs" style="color: #94a3b8;">
+          Workspace: <span class="mono" style="color: #cbd5e1;">{{ _org.slug }}</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button type="button" id="pw-mobile-menu-btn" class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" aria-label="Open menu">
+          {{ icon('menu', 18) }}
+        </button>
+
+        <nav class="topbar-breadcrumb" aria-label="Breadcrumb">
+          {% if _org %}
+            <a href="/o/{{ _slug }}/dashboard">{{ _org.name }}</a>
+            <span>{{ icon('chevron-right', 13) }}</span>
+          {% endif %}
+          {% block breadcrumb %}
+            <span class="topbar-breadcrumb-current">Workspace</span>
+          {% endblock %}
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <form action="/search" method="get" class="topbar-search" role="search">
+          <span class="topbar-search-icon">{{ icon('search', 14) }}</span>
+          <label for="pw-global-search" class="sr-only">Search workspace</label>
+          <input id="pw-global-search" type="search" name="q" value="{{ q|default('') }}" placeholder="Search projects, tasks, invoices..." autocomplete="off">
+          <span class="topbar-search-kbd" aria-hidden="true">/</span>
+        </form>
+
+        <a href="/notifications" class="notif-btn" aria-label="Notifications{% if _unread > 0 %} ({{ _unread }} unread){% endif %}">
+          {{ icon('bell', 18) }}
+          {% if _unread > 0 %}
+            <span class="notif-count tabular">{{ _unread if _unread < 100 else '99+' }}</span>
+          {% endif %}
+        </a>
+
+        <div class="dropdown">
+          <button type="button" class="user-menu-btn" data-dropdown-toggle aria-expanded="false" aria-haspopup="true">
+            {{ avatar(current_user.avatar_initials if current_user else 'U', 'sm', 'teal') }}
+            <span class="text-sm font-medium truncate" style="max-width: 120px;">{{ current_user.name if current_user else 'Account' }}</span>
+            {{ icon('chevron-down', 14) }}
+          </button>
+
+          <div class="dropdown-menu" role="menu">
+            {% if current_user %}
+            <div class="dropdown-header">
+              <div class="text-sm font-semibold truncate">{{ current_user.name }}</div>
+              <div class="text-xs text-muted truncate">{{ current_user.email }}</div>
+            </div>
+            {% endif %}
+            <a href="/settings/profile" class="dropdown-item" role="menuitem">{{ icon('user', 14) }} Profile settings</a>
+            <a href="/settings/tokens" class="dropdown-item" role="menuitem">{{ icon('key', 14) }} API tokens</a>
+            <a href="/notifications" class="dropdown-item" role="menuitem">{{ icon('bell', 14) }} Notifications</a>
+            {% if _is_admin %}
+            <div class="dropdown-divider"></div>
+            <a href="/admin" class="dropdown-item" role="menuitem">{{ icon('server', 14) }} Platform admin</a>
+            {% endif %}
+            <div class="dropdown-divider"></div>
+            <form action="/logout" method="post" style="margin: 0;">
+              {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+              <button type="submit" class="dropdown-item dropdown-item--danger" role="menuitem">{{ icon('logout', 14) }} Sign out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content">
+      {{ flash_messages(flashes) }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,263 @@
+{#
+  Template: components/macros.html
+  Role: Shared Jinja UI macros for Planwright (inline SVG icons, brand mark, badges,
+        avatars, flash banners, KPI cards, pagination, bespoke SVG empty states).
+  Rules: Strictly autoescaped — zero |safe usage.
+#}
+
+{# Original Planwright Architectural Brand Mark #}
+{% macro brand_mark(size=24) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#0F766E"/>
+  <path d="M8.5 20V8H15.2C17.9 8 19.7 9.6 19.7 12.1C19.7 14.6 17.9 16.2 15.2 16.2H11.5V20H8.5ZM11.5 13.6H14.9C16.1 13.6 16.8 13 16.8 12.1C16.8 11.1 16.1 10.6 14.9 10.6H11.5V13.6Z" fill="#FFFFFF"/>
+  <rect x="15.5" y="17.5" width="4.5" height="2.5" rx="0.8" fill="#99F6E4"/>
+</svg>
+{%- endmacro %}
+
+{# Inline SVG Icon Set (1.75px stroke, offline) #}
+{% macro icon(name, size=16, class='') -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="{{ class }}" aria-hidden="true">
+  {%- if name == 'dashboard' -%}
+    <rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>
+  {%- elif name == 'folder' -%}
+    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+  {%- elif name == 'check-square' -%}
+    <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+  {%- elif name == 'users' -%}
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+  {%- elif name == 'credit-card' -%}
+    <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+  {%- elif name == 'file-text' -%}
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>
+  {%- elif name == 'bar-chart' -%}
+    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+  {%- elif name == 'shield' -%}
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  {%- elif name == 'settings' -%}
+    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  {%- elif name == 'key' -%}
+    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+  {%- elif name == 'user' -%}
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+  {%- elif name == 'bell' -%}
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+  {%- elif name == 'search' -%}
+    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  {%- elif name == 'plus' -%}
+    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+  {%- elif name == 'chevron-down' -%}
+    <polyline points="6 9 12 15 18 9"/>
+  {%- elif name == 'chevron-right' -%}
+    <polyline points="9 18 15 12 9 6"/>
+  {%- elif name == 'chevron-left' -%}
+    <polyline points="15 18 9 12 15 6"/>
+  {%- elif name == 'x' -%}
+    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+  {%- elif name == 'check' -%}
+    <polyline points="20 6 9 17 4 12"/>
+  {%- elif name == 'check-circle' -%}
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+  {%- elif name == 'alert-triangle' -%}
+    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+  {%- elif name == 'info' -%}
+    <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+  {%- elif name == 'download' -%}
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+  {%- elif name == 'upload' -%}
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+  {%- elif name == 'printer' -%}
+    <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+  {%- elif name == 'paperclip' -%}
+    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+  {%- elif name == 'message-square' -%}
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  {%- elif name == 'trash' -%}
+    <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  {%- elif name == 'copy' -%}
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+  {%- elif name == 'lock' -%}
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  {%- elif name == 'building' -%}
+    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><line x1="8" y1="6" x2="8.01" y2="6"/><line x1="16" y1="6" x2="16.01" y2="6"/><line x1="12" y1="6" x2="12.01" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/>
+  {%- elif name == 'terminal' -%}
+    <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+  {%- elif name == 'clock' -%}
+    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+  {%- elif name == 'calendar' -%}
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+  {%- elif name == 'logout' -%}
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+  {%- elif name == 'menu' -%}
+    <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+  {%- elif name == 'server' -%}
+    <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+  {%- elif name == 'sliders' -%}
+    <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+  {%- elif name == 'arrow-right' -%}
+    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+  {%- elif name == 'globe' -%}
+    <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+  {%- else -%}
+    <circle cx="12" cy="12" r="9"/>
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{# Generic Badge #}
+{% macro badge(text, variant='neutral', dot=false) -%}
+<span class="badge badge-{{ variant }}">
+  {%- if dot %}<span class="badge-dot" aria-hidden="true"></span>{% endif -%}
+  {{ text }}
+</span>
+{%- endmacro %}
+
+{# Domain-Aware Status / Role / Priority Badge #}
+{% macro status_badge(value) -%}
+  {%- set key = (value or '')|string|lower|replace(' ', '_') -%}
+  {%- if key in ['active', 'paid', 'done', 'completed', 'healthy', 'approved', 'owner'] -%}
+    {{ badge(value|replace('_', ' ')|title, 'success', true) }}
+  {%- elif key in ['in_progress', 'open', 'planned', 'admin', 'info', 'growth'] -%}
+    {{ badge(value|replace('_', ' ')|title, 'info', true) }}
+  {%- elif key in ['in_review', 'paused', 'pending', 'warning', 'high', 'degraded', 'refund_requested'] -%}
+    {{ badge(value|replace('_', ' ')|title, 'warning', true) }}
+  {%- elif key in ['overdue', 'blocked', 'urgent', 'failed', 'suspended', 'revoked', 'error', 'critical'] -%}
+    {{ badge(value|replace('_', ' ')|title, 'danger', true) }}
+  {%- elif key in ['platform_admin', 'enterprise'] -%}
+    {{ badge(value|replace('_', ' ')|title, 'dark', true) }}
+  {%- elif key in ['member', 'medium', 'starter'] -%}
+    {{ badge(value|replace('_', ' ')|title, 'primary', false) }}
+  {%- else -%}
+    {{ badge((value or 'Unknown')|replace('_', ' ')|title, 'neutral', false) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{# Initials Avatar #}
+{% macro avatar(initials, size='md', tone='teal') -%}
+<span class="avatar avatar-{{ size }} avatar-{{ tone }}" aria-hidden="true">{{ (initials or 'U')[:2]|upper }}</span>
+{%- endmacro %}
+
+{# Flash Messages (supports passed `flashes` or Flask `get_flashed_messages`) #}
+{% macro flash_messages(flashes=none) -%}
+  {%- set msgs = flashes if flashes else (get_flashed_messages(with_categories=true) if get_flashed_messages is defined else []) -%}
+  {%- if msgs -%}
+  <div class="flash-stack" role="region" aria-label="Notifications">
+    {%- for item in msgs -%}
+      {%- if item is mapping -%}
+        {%- set cat = item.category or 'info' -%}
+        {%- set msg = item.message -%}
+      {%- else -%}
+        {%- set cat = item[0] or 'info' -%}
+        {%- set msg = item[1] -%}
+      {%- endif -%}
+      {%- set cls = 'success' if cat == 'success' else ('error' if cat in ['error', 'danger'] else ('warning' if cat == 'warning' else 'info')) -%}
+      <div class="alert alert-{{ cls }}" role="alert">
+        {%- if cls == 'success' -%}{{ icon('check-circle', 18) }}
+        {%- elif cls == 'error' or cls == 'warning' -%}{{ icon('alert-triangle', 18) }}
+        {%- else -%}{{ icon('info', 18) }}{%- endif -%}
+        <div class="alert-body">{{ msg }}</div>
+        <button type="button" class="alert-dismiss" data-dismiss-alert aria-label="Dismiss notification">{{ icon('x', 15) }}</button>
+      </div>
+    {%- endfor -%}
+  </div>
+  {%- endif -%}
+{%- endmacro %}
+
+{# KPI Metric Card #}
+{% macro kpi_card(label, value, delta=none, delta_dir='neutral', hint=none, icon_name=none) -%}
+<div class="kpi-card">
+  <div class="kpi-top">
+    <span class="kpi-label">{{ label }}</span>
+    {%- if icon_name -%}
+    <span class="kpi-icon">{{ icon(icon_name, 16) }}</span>
+    {%- endif -%}
+  </div>
+  <div class="kpi-value">{{ value }}</div>
+  {%- if delta or hint -%}
+  <div class="kpi-meta">
+    {%- if delta -%}
+    <span class="kpi-delta {% if delta_dir == 'up' %}kpi-delta--up{% elif delta_dir == 'down' %}kpi-delta--down{% endif %}">{{ delta }}</span>
+    {%- endif -%}
+    {%- if hint -%}<span>{{ hint }}</span>{%- endif -%}
+  </div>
+  {%- endif -%}
+</div>
+{%- endmacro %}
+
+{# Accessible Pagination Bar preserving query parameters #}
+{% macro pagination(page, pages, total, base_url, params={}) -%}
+  {%- set cur = page|default(1)|int -%}
+  {%- set last = pages|default(1)|int -%}
+  {%- set count = total|default(0)|int -%}
+  {%- if last > 1 or count > 0 -%}
+  <nav class="pagination-bar" aria-label="Pagination">
+    <div class="tabular">
+      Page <strong>{{ cur }}</strong> of <strong>{{ last if last > 0 else 1 }}</strong>
+      <span class="text-muted">({{ count }} total)</span>
+    </div>
+    {%- if last > 1 -%}
+    {%- set qs_parts = [] -%}
+    {%- for k, v in (params or {}).items() -%}
+      {%- if v is not none and v != '' and k != 'page' -%}
+        {%- set _ = qs_parts.append(k ~ '=' ~ (v|urlencode)) -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- set qs_prefix = '&'.join(qs_parts) -%}
+    {%- set sep = '?' if '?' not in base_url else '&' -%}
+    <div class="pagination-links">
+      {%- set prev_qs = (qs_prefix ~ '&page=' ~ (cur - 1)) if qs_prefix else ('page=' ~ (cur - 1)) -%}
+      <a href="{{ base_url ~ sep ~ prev_qs }}" class="page-btn {% if cur <= 1 %}is-disabled{% endif %}" {% if cur <= 1 %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="Previous page">{{ icon('chevron-left', 14) }}</a>
+
+      {%- for p in range(1, last + 1) -%}
+        {%- if p == 1 or p == last or (p >= cur - 1 and p <= cur + 1) -%}
+          {%- set p_qs = (qs_prefix ~ '&page=' ~ p) if qs_prefix else ('page=' ~ p) -%}
+          <a href="{{ base_url ~ sep ~ p_qs }}" class="page-btn {% if p == cur %}is-active{% endif %}" {% if p == cur %}aria-current="page"{% endif %}>{{ p }}</a>
+        {%- elif p == cur - 2 or p == cur + 2 -%}
+          <span class="text-muted" style="padding: 0 4px;">...</span>
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- set next_qs = (qs_prefix ~ '&page=' ~ (cur + 1)) if qs_prefix else ('page=' ~ (cur + 1)) -%}
+      <a href="{{ base_url ~ sep ~ next_qs }}" class="page-btn {% if cur >= last %}is-disabled{% endif %}" {% if cur >= last %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="Next page">{{ icon('chevron-right', 14) }}</a>
+    </div>
+    {%- endif -%}
+  </nav>
+  {%- endif -%}
+{%- endmacro %}
+
+{# Bespoke Inline SVG Empty States #}
+{% macro empty_state(title, description, illustration='folder', cta_text=none, cta_href=none, cta_modal=none) -%}
+<div class="empty-state">
+  <svg width="96" height="72" viewBox="0 0 96 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect x="8" y="10" width="80" height="52" rx="8" fill="#F2F4F7" stroke="#CBD2DC" stroke-width="1.5" stroke-dasharray="4 3"/>
+    {%- if illustration == 'search' -%}
+      <circle cx="44" cy="34" r="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+      <line x1="53" y1="43" x2="62" y2="52" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="39" y1="34" x2="49" y2="34" stroke="#98A2B3" stroke-width="1.8" stroke-linecap="round"/>
+    {%- elif illustration == 'invoices' -%}
+      <rect x="30" y="16" width="36" height="42" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+      <line x1="37" y1="26" x2="59" y2="26" stroke="#CBD2DC" stroke-width="2" stroke-linecap="round"/>
+      <line x1="37" y1="34" x2="53" y2="34" stroke="#CBD2DC" stroke-width="2" stroke-linecap="round"/>
+      <line x1="37" y1="44" x2="47" y2="44" stroke="#0F766E" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="57" cy="44" r="4" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.5"/>
+    {%- elif illustration == 'tokens' -%}
+      <circle cx="38" cy="36" r="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+      <circle cx="38" cy="36" r="3" fill="#0F766E"/>
+      <path d="M48 36H68M62 36V42M67 36V40" stroke="#0F766E" stroke-width="2" stroke-linecap="round"/>
+    {%- elif illustration == 'notifications' -%}
+      <path d="M48 20C42 20 38 24.5 38 30V38L34 43H62L58 38V30C58 24.5 54 20 48 20Z" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+      <path d="M44.5 46C45.3 48 46.5 49 48 49C49.5 49 50.7 48 51.5 46" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round"/>
+    {%- else -%}
+      <path d="M24 26C24 23.8 25.8 22 28 22H40L44 26H68C70.2 26 72 27.8 72 30V50C72 52.2 70.2 54 68 54H28C25.8 54 24 52.2 24 50V26Z" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+      <line x1="36" y1="39" x2="60" y2="39" stroke="#CBD2DC" stroke-width="2" stroke-linecap="round"/>
+      <line x1="42" y1="45" x2="54" y2="45" stroke="#CBD2DC" stroke-width="2" stroke-linecap="round"/>
+    {%- endif -%}
+  </svg>
+  <h3 class="empty-state-title">{{ title }}</h3>
+  <p class="empty-state-desc">{{ description }}</p>
+  {%- if cta_text and cta_modal -%}
+    <button type="button" class="btn btn-primary btn-sm mt-2" data-modal-open="{{ cta_modal }}">{{ icon('plus', 15) }} {{ cta_text }}</button>
+  {%- elif cta_text and cta_href -%}
+    <a href="{{ cta_href }}" class="btn btn-primary btn-sm mt-2">{{ cta_text }}</a>
+  {%- endif -%}
+</div>
+{%- endmacro %}

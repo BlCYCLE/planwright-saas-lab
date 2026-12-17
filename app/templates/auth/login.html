@@ -1,0 +1,62 @@
+{#
+  Template: auth/login.html
+  Route: GET/POST /login
+  Role: User sign-in page.
+  Context Contract:
+    - error (str, optional): inline authentication failure message
+    - email (str, optional): prefilled email value after failed attempt
+    - next (str, optional): post-login redirect target
+    - flashes (list, optional)
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/auth.html" %}
+{% from "components/macros.html" import icon %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block auth_content %}
+<div class="mb-6">
+  <h1 style="font-size: 1.375rem; font-weight: 700; margin-bottom: 6px;">Sign in to Planwright</h1>
+  <p class="text-sm text-secondary mb-0">Enter your work credentials to access your organizations.</p>
+</div>
+
+{% if error %}
+<div class="alert alert-error mb-4" role="alert">
+  {{ icon('alert-triangle', 17) }}
+  <div class="alert-body">{{ error }}</div>
+</div>
+{% endif %}
+
+<form action="/login" method="post" novalidate>
+  {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+  <div class="form-group">
+    <label for="login-email" class="form-label">Work email</label>
+    <input id="login-email" name="email" type="email" class="form-control" value="{{ email|default('') }}" placeholder="name@company.local" required autocomplete="email" autofocus>
+  </div>
+
+  <div class="form-group">
+    <div class="flex items-center justify-between mb-1">
+      <label for="login-password" class="form-label mb-0">Password</label>
+      <a href="/forgot" class="text-xs font-medium">Forgot password?</a>
+    </div>
+    <input id="login-password" name="password" type="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+  </div>
+
+  <div class="form-group">
+    <label class="checkbox-row">
+      <input type="checkbox" name="remember" value="1">
+      <span>Keep me signed in on this browser</span>
+    </label>
+  </div>
+
+  <button type="submit" class="btn btn-primary" style="width: 100%;">Sign in</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+<p class="text-center text-sm text-secondary mt-4">
+  New to Planwright? <a href="/signup" class="font-semibold">Create a workspace</a>
+</p>
+{% endblock %}

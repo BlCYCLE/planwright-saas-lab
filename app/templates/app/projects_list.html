@@ -1,0 +1,191 @@
+{#
+  Template: app/projects_list.html
+  Route: GET /o/<slug>/projects  |  POST /o/<slug>/projects (create modal)
+  Role: Paginated, filterable project directory for the active organization.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - items (list): [{id, key?, name, description?, status, owner_name?, owner_initials?, completed_tasks?, total_tasks?, due_date?, updated_at?}]
+    - page (int), pages (int), total (int)
+    - q (str, optional): search query
+    - filters (dict, optional): {status?, sort?}
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, status_badge, avatar, pagination, empty_state %}
+
+{% set active_nav = 'projects' %}
+{% set _f = filters if filters is defined and filters else {} %}
+{% set _status = _f.status|default(status|default('')) %}
+{% set _sort = _f.sort|default(sort|default('updated')) %}
+
+{% block title %}Projects — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Projects</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Projects</h1>
+    <p class="page-subtitle">Track deliverables, milestone completion, and linked files for {{ current_org.name }}.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" data-modal-open="modal-new-project">
+      {{ icon('plus', 15) }} New project
+    </button>
+  </div>
+</div>
+
+{# Filter Toolbar #}
+<form action="/o/{{ current_org.slug }}/projects" method="get" class="filter-bar">
+  <div class="input-search-wrap">
+    {{ icon('search', 15) }}
+    <label for="prj-q" class="sr-only">Filter projects</label>
+    <input id="prj-q" type="search" name="q" value="{{ q|default('') }}" class="form-control" placeholder="Search project name or key...">
+  </div>
+
+  <select name="status" class="form-select" style="width: auto; min-width: 150px;" aria-label="Filter by status">
+    <option value="">All statuses</option>
+    <option value="active" {% if _status == 'active' %}selected{% endif %}>Active</option>
+    <option value="planned" {% if _status == 'planned' %}selected{% endif %}>Planned</option>
+    <option value="paused" {% if _status == 'paused' %}selected{% endif %}>Paused</option>
+    <option value="archived" {% if _status == 'archived' %}selected{% endif %}>Archived</option>
+  </select>
+
+  <select name="sort" class="form-select" style="width: auto; min-width: 150px;" aria-label="Sort projects">
+    <option value="updated" {% if _sort == 'updated' %}selected{% endif %}>Recently updated</option>
+    <option value="name" {% if _sort == 'name' %}selected{% endif %}>Name (A–Z)</option>
+    <option value="due_date" {% if _sort == 'due_date' %}selected{% endif %}>Due date</option>
+  </select>
+
+  <button type="submit" class="btn btn-secondary">Apply</button>
+  {% if q or _status %}
+    <a href="/o/{{ current_org.slug }}/projects" class="btn btn-ghost">Reset</a>
+  {% endif %}
+</form>
+
+{# Projects Table #}
+<div class="card">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Status</th>
+          <th>Lead</th>
+          <th style="min-width: 150px;">Progress</th>
+          <th class="num">Due date</th>
+          <th class="num">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for prj in items %}
+        {% set done_cnt = prj.completed_tasks|default(0)|int %}
+        {% set total_cnt = prj.total_tasks|default(0)|int %}
+        {% set pct = ((done_cnt * 100) // total_cnt) if total_cnt > 0 else 0 %}
+        <tr>
+          <td>
+            <div class="flex items-center gap-2">
+              {% if prj.key %}
+                <span class="badge badge-neutral mono">{{ prj.key }}</span>
+              {% endif %}
+              <a href="/o/{{ current_org.slug }}/projects/{{ prj.id }}" class="font-semibold" style="color: var(--text-primary);">
+                {{ prj.name }}
+              </a>
+            </div>
+            {% if prj.description %}
+              <div class="text-xs text-muted truncate" style="max-width: 380px; margin-top: 2px;">{{ prj.description }}</div>
+            {% endif %}
+          </td>
+          <td>{{ status_badge(prj.status or 'active') }}</td>
+          <td>
+            {% if prj.owner_name %}
+            <div class="flex items-center gap-2">
+              {{ avatar(prj.owner_initials or prj.owner_name[:2], 'xs', 'teal') }}
+              <span class="text-sm">{{ prj.owner_name }}</span>
+            </div>
+            {% else %}
+            <span class="text-xs text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="flex items-center justify-between text-xs text-secondary mb-1 tabular">
+              <span>{{ done_cnt }} / {{ total_cnt }} tasks</span>
+              <span>{{ pct }}%</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar" style="width: {{ pct }}%;"></div>
+            </div>
+          </td>
+          <td class="num text-sm text-secondary">{{ prj.due_date or '—' }}</td>
+          <td class="num">
+            <a href="/o/{{ current_org.slug }}/projects/{{ prj.id }}" class="btn btn-secondary btn-sm">Open</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ pagination(page, pages, total, '/o/' ~ current_org.slug ~ '/projects', {'q': q|default(''), 'status': _status, 'sort': _sort}) }}
+  {% else %}
+    {{ empty_state(
+      'No projects found',
+      'Adjust your filters or create a new project to start tracking deliverables and tasks.',
+      'folder',
+      'Create project',
+      none,
+      'modal-new-project'
+    ) }}
+  {% endif %}
+</div>
+
+{# Create Project Modal #}
+<div id="modal-new-project" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modal-new-project-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="modal-new-project-title" class="modal-title">Create new project</h2>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-modal-close aria-label="Close">{{ icon('x', 16) }}</button>
+    </div>
+    <form action="/o/{{ current_org.slug }}/projects" method="post">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="new-prj-name" class="form-label">Project name</label>
+            <input id="new-prj-name" name="name" type="text" class="form-control" placeholder="Q1 Billing Migration" required>
+          </div>
+          <div class="form-group">
+            <label for="new-prj-key" class="form-label">Key</label>
+            <input id="new-prj-key" name="key" type="text" class="form-control mono" placeholder="BILL" maxlength="10">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new-prj-desc" class="form-label">Description</label>
+          <textarea id="new-prj-desc" name="description" class="form-textarea" placeholder="Scope, client deliverables, and acceptance criteria..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="new-prj-status" class="form-label">Status</label>
+            <select id="new-prj-status" name="status" class="form-select">
+              <option value="active">Active</option>
+              <option value="planned">Planned</option>
+              <option value="paused">Paused</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="new-prj-due" class="form-label">Target due date</label>
+            <input id="new-prj-due" name="due_date" type="date" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Create project</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{#
+  Template: base.html
+  Role: Root HTML5 document shell (100% offline, no external CDN/fonts).
+  Context (all optional at base level):
+    - page_title (str): Optional fallback title.
+    - flashes (list): Optional list of (category, message) or {category, message}.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title or 'Planwright' }}{% endblock %} — Planwright</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head_extra %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}" media="print">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block body %}{% endblock %}
+
+  {# Global Confirmation Modal (triggered via data-confirm attributes) #}
+  <div id="pw-confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pw-confirm-title">
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h3 id="pw-confirm-title" class="modal-title">Confirm action</h3>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-modal-close aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="pw-confirm-message" class="mb-0 text-secondary">Are you sure you want to proceed?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="button" id="pw-confirm-submit" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  {# Live Toast Region #}
+  <div id="pw-toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts_extra %}{% endblock %}
+</body>
+</html>

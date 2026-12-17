@@ -1,0 +1,11 @@
+services:
+  planwright:
+    build: .
+    container_name: planwright-saas-lab
+    ports:
+      - "127.0.0.1:8082:5000"
+    volumes:
+      - planwright-data:/data
+    restart: unless-stopped
+volumes:
+  planwright-data:

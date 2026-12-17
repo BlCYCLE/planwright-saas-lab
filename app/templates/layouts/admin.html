@@ -1,0 +1,45 @@
+{#
+  Template: layouts/admin.html
+  Role: Platform Admin Console wrapper extending layouts/app.html with dedicated
+        admin sub-navigation banner (/admin, /admin/orgs, /admin/users).
+  Context Contract:
+    - Inherits layouts/app.html context
+    - admin_tab (str, optional): 'overview' | 'orgs' | 'users'
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon %}
+
+{% set _atab = admin_tab if admin_tab is defined else 'overview' %}
+
+{% block breadcrumb %}
+  <a href="/admin">Platform Admin</a>
+  {% if _atab == 'orgs' %}
+    <span>{{ icon('chevron-right', 13) }}</span>
+    <span class="topbar-breadcrumb-current">Organizations</span>
+  {% elif _atab == 'users' %}
+    <span>{{ icon('chevron-right', 13) }}</span>
+    <span class="topbar-breadcrumb-current">Users</span>
+  {% else %}
+    <span>{{ icon('chevron-right', 13) }}</span>
+    <span class="topbar-breadcrumb-current">Overview</span>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="admin-banner">
+  <div class="flex items-center gap-3">
+    <span style="color: #5eead4;">{{ icon('server', 18) }}</span>
+    <div>
+      <div class="text-sm font-semibold" style="color: #ffffff;">Platform Admin Console</div>
+      <div class="text-xs" style="color: #94a3b8;">Global tenant oversight, user directory, and system telemetry</div>
+    </div>
+  </div>
+  <nav class="admin-tabs" aria-label="Admin sections">
+    <a href="/admin" class="admin-tab {% if _atab == 'overview' %}is-active{% endif %}">Overview</a>
+    <a href="/admin/orgs" class="admin-tab {% if _atab == 'orgs' %}is-active{% endif %}">Organizations</a>
+    <a href="/admin/users" class="admin-tab {% if _atab == 'users' %}is-active{% endif %}">Users</a>
+  </nav>
+</div>
+
+{% block admin_content %}{% endblock %}
+{% endblock %}

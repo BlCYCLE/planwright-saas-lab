@@ -1,0 +1,162 @@
+{#
+  Template: public/pricing.html
+  Route: GET /pricing
+  Role: Detailed B2B pricing tiers with monthly/annual toggle and full comparison matrix.
+  Context Contract:
+    - Inherits layouts/public.html defaults
+    - plans (list, optional): custom plan definitions overriding built-in defaults
+#}
+{% extends "layouts/public.html" %}
+{% from "components/macros.html" import icon, badge %}
+
+{% block title %}Pricing{% endblock %}
+
+{% block content %}
+<section class="pub-section" style="padding-bottom: 40px;">
+  <div class="pub-container text-center">
+    <h1 class="hero-title" style="font-size: clamp(1.85rem, 3.2vw, 2.5rem);">Simple, transparent workspace plans</h1>
+    <p class="section-desc" style="margin: 0 auto var(--space-6); max-width: 56ch;">
+      Every organization gets isolated projects, file storage, and invoice history. Upgrade as your headcount and API volume grow.
+    </p>
+
+    <div class="billing-toggle" role="group" aria-label="Billing interval">
+      <button type="button" class="billing-toggle-btn is-active" data-billing-cycle="monthly" aria-pressed="true">Monthly</button>
+      <button type="button" class="billing-toggle-btn" data-billing-cycle="annual" aria-pressed="false">Annual (Save 20%)</button>
+    </div>
+  </div>
+</section>
+
+<section class="pub-section" style="padding-top: 0;">
+  <div class="pub-container">
+    <div class="grid grid-3 mb-6">
+      <div class="plan-card">
+        <div class="font-semibold mb-1">Starter</div>
+        <div class="text-sm text-secondary mb-4">Essential delivery tracking for small teams.</div>
+        <div class="plan-price mb-1">
+          <span data-price-monthly="$0" data-price-annual="$0">$0</span>
+          <span class="text-sm text-muted font-medium">/ mo</span>
+        </div>
+        <div class="text-xs text-muted mb-3">Free forever</div>
+        <ul class="plan-features">
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 5 workspace seats included</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Up to 10 active projects</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 5 GB file attachment storage</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 10,000 API requests / month</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 30-day audit log retention</li>
+        </ul>
+        <a href="/signup" class="btn btn-secondary">Get started free</a>
+      </div>
+
+      <div class="plan-card plan-card--featured">
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-semibold">Growth</span>
+          {{ badge('Recommended', 'primary', false) }}
+        </div>
+        <div class="text-sm text-secondary mb-4">Full billing, metering, and API workflows.</div>
+        <div class="plan-price mb-1">
+          <span data-price-monthly="$49" data-price-annual="$39">$49</span>
+          <span class="text-sm text-muted font-medium">/ mo</span>
+        </div>
+        <div class="text-xs text-muted mb-3" data-billing-note>Billed monthly</div>
+        <ul class="plan-features">
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 25 workspace seats included</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited projects &amp; tasks</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 100 GB file attachment storage</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 250,000 API requests / month</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 1-year audit log &amp; CSV export</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Promo coupons &amp; refund workflows</li>
+        </ul>
+        <a href="/signup" class="btn btn-primary">Start Growth trial</a>
+      </div>
+
+      <div class="plan-card">
+        <div class="font-semibold mb-1">Enterprise</div>
+        <div class="text-sm text-secondary mb-4">Governance and scale across business units.</div>
+        <div class="plan-price mb-1">
+          <span data-price-monthly="$199" data-price-annual="$159">$199</span>
+          <span class="text-sm text-muted font-medium">/ mo</span>
+        </div>
+        <div class="text-xs text-muted mb-3" data-billing-note>Billed monthly</div>
+        <ul class="plan-features">
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited workspace seats</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited projects &amp; 1 TB storage</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> 2,000,000 API requests / month</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Unlimited audit trail retention</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Custom partner webhooks &amp; SLA</li>
+          <li><span class="text-success">{{ icon('check', 15) }}</span> Dedicated invoice consolidation</li>
+        </ul>
+        <a href="/signup" class="btn btn-secondary">Contact &amp; provision</a>
+      </div>
+    </div>
+
+    {# Feature Comparison Matrix #}
+    <div class="card mt-6">
+      <div class="card-header">
+        <h2 class="card-title">Full feature comparison</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Starter</th>
+              <th>Growth</th>
+              <th>Enterprise</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="font-medium">Included seats per org</td>
+              <td class="tabular">5</td>
+              <td class="tabular">25</td>
+              <td class="tabular">Unlimited</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Active projects</td>
+              <td class="tabular">10</td>
+              <td>Unlimited</td>
+              <td>Unlimited</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Attachment storage</td>
+              <td class="tabular">5 GB</td>
+              <td class="tabular">100 GB</td>
+              <td class="tabular">1 TB</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Monthly REST API quota</td>
+              <td class="tabular">10,000 req</td>
+              <td class="tabular">250,000 req</td>
+              <td class="tabular">2,000,000 req</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Role-based access (Owner/Admin/Member/Viewer)</td>
+              <td>Included</td>
+              <td>Included</td>
+              <td>Included</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Print-ready PDF invoices &amp; coupons</td>
+              <td>Standard</td>
+              <td>Full + Refunds</td>
+              <td>Consolidated</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Audit log retention</td>
+              <td class="tabular">30 days</td>
+              <td class="tabular">365 days</td>
+              <td>Unlimited</td>
+            </tr>
+            <tr>
+              <td class="font-medium">Webhook &amp; partner integrations</td>
+              <td class="text-muted">—</td>
+              <td>Up to 5 endpoints</td>
+              <td>Unlimited</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

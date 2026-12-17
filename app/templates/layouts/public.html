@@ -1,0 +1,104 @@
+{#
+  Template: layouts/public.html
+  Role: Public marketing & informational page layout (/, /pricing, /about).
+  Context (all optional):
+    - current_user {id, name, email, role, avatar_initials}
+    - current_org {id, slug, name, plan}
+    - flashes (list)
+#}
+{% extends "base.html" %}
+{% from "components/macros.html" import brand_mark, flash_messages, icon %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
+{% endblock %}
+
+{% block body_class %}pub-body{% endblock %}
+
+{% block body %}
+<header class="pub-header">
+  <div class="pub-container pub-header-inner">
+    <a href="/" class="brand-lockup brand-lockup--dark">
+      {{ brand_mark(26) }}
+      <span>Planwright</span>
+    </a>
+
+    <nav class="pub-nav" aria-label="Primary navigation">
+      <a href="/#features">Features</a>
+      <a href="/pricing" {% if request is defined and request.path == '/pricing' %}class="is-active"{% endif %}>Pricing</a>
+      <a href="/about" {% if request is defined and request.path == '/about' %}class="is-active"{% endif %}>About</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+
+    <div class="pub-actions">
+      {% if current_user %}
+        {% set target_org = current_org.slug if current_org else (orgs[0].slug if orgs else '') %}
+        <a href="{{ '/o/' ~ target_org ~ '/dashboard' if target_org else '/settings/profile' }}" class="btn btn-primary btn-sm">
+          Open workspace {{ icon('arrow-right', 14) }}
+        </a>
+      {% else %}
+        <a href="/login" class="btn btn-ghost btn-sm">Sign in</a>
+        <a href="/signup" class="btn btn-primary btn-sm">Start free workspace</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main>
+  {% if flashes or (get_flashed_messages is defined) %}
+  <div class="pub-container mt-4">
+    {{ flash_messages(flashes) }}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="pub-footer">
+  <div class="pub-container">
+    <div class="footer-grid">
+      <div>
+        <a href="/" class="brand-lockup mb-3">
+          {{ brand_mark(24) }}
+          <span>Planwright</span>
+        </a>
+        <p class="text-sm" style="color: #94a3b8; max-width: 30ch;">
+          Multi-tenant project delivery, metered usage tracking, and invoice operations in one dependable workspace.
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-heading">Product</div>
+        <ul class="footer-links">
+          <li><a href="/#features">Workspaces &amp; RBAC</a></li>
+          <li><a href="/#features">Usage &amp; Metering</a></li>
+          <li><a href="/pricing">Pricing &amp; Plans</a></li>
+          <li><a href="/login">API &amp; Tokens</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-heading">Company</div>
+        <ul class="footer-links">
+          <li><a href="/about">About Planwright</a></li>
+          <li><a href="/about#security">Security &amp; Compliance</a></li>
+          <li><a href="/#faq">Support FAQ</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-heading">Access</div>
+        <ul class="footer-links">
+          <li><a href="/login">Sign in</a></li>
+          <li><a href="/signup">Create workspace</a></li>
+          <li><a href="/forgot">Reset password</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>Planwright Technologies Inc. &middot; Virtual B2B SaaS Workspace</span>
+      <span>Status: Operational &middot; v2.4</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}

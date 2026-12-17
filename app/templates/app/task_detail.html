@@ -1,0 +1,180 @@
+{#
+  Template: app/task_detail.html
+  Route: GET/POST /o/<slug>/tasks/<id>
+  Role: Detailed task view with editable fields, status/priority/assignee sidebar,
+        attachments, and comment discussion thread.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - task (dict): {id, key?, title, description?, status, priority, assignee_id?, assignee_name?, due_date?, estimated_hours?, created_at?, updated_at?}
+    - project (dict): {id, key?, name}
+    - members (list, optional): [{id, name, email}]
+    - files (list, optional): [{id, filename, size_display?, download_url?}]
+    - comments (list, optional): [{id, author_name, author_initials?, body, created_at}]
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, status_badge, avatar, badge %}
+
+{% set active_nav = 'projects' %}
+
+{% block title %}{{ task.title }} — {{ current_org.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <a href="/o/{{ current_org.slug }}/projects">Projects</a>
+  <span>{{ icon('chevron-right', 13) }}</span>
+  {% if project %}
+    <a href="/o/{{ current_org.slug }}/projects/{{ project.id }}">{{ project.name }}</a>
+    <span>{{ icon('chevron-right', 13) }}</span>
+  {% endif %}
+  <span class="topbar-breadcrumb-current">{{ task.key or ('Task #' ~ task.id) }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="flex items-center gap-2 mb-1">
+      <span class="badge badge-neutral mono">{{ task.key or ('TSK-' ~ task.id) }}</span>
+      {{ status_badge(task.status or 'todo') }}
+      {{ status_badge(task.priority or 'medium') }}
+    </div>
+    <h1 class="page-title">{{ task.title }}</h1>
+  </div>
+  <div class="page-actions">
+    {% if project %}
+      <a href="/o/{{ current_org.slug }}/projects/{{ project.id }}?tab=tasks" class="btn btn-secondary">Back to project</a>
+    {% endif %}
+    <form action="/o/{{ current_org.slug }}/tasks/{{ task.id }}/delete" method="post" style="margin: 0;">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <button type="submit" class="btn btn-danger-outline" data-confirm="Permanently delete this task and its comments?" data-confirm-title="Delete task" data-confirm-cta="Delete task">
+        {{ icon('trash', 14) }} Delete
+      </button>
+    </form>
+  </div>
+</div>
+
+<form action="/o/{{ current_org.slug }}/tasks/{{ task.id }}" method="post">
+  {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+  <div class="grid grid-task-layout">
+    {# Main Column: Editable Title & Description #}
+    <div class="flex-col gap-5">
+      <section class="card card-body">
+        <div class="form-group">
+          <label for="task-title" class="form-label">Title</label>
+          <input id="task-title" name="title" type="text" class="form-control" value="{{ task.title }}" required>
+        </div>
+        <div class="form-group mb-0">
+          <label for="task-desc" class="form-label">Description &amp; acceptance notes</label>
+          <textarea id="task-desc" name="description" class="form-textarea" style="min-height: 150px;" placeholder="Add technical specifications or deliverable notes...">{{ task.description or '' }}</textarea>
+        </div>
+      </section>
+
+      {% if files %}
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Attachments ({{ files|length }})</h2>
+        </div>
+        <div class="card-body">
+          <div class="flex-col gap-2">
+            {% for f in files %}
+            <div class="flex items-center justify-between" style="padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+              <div class="flex items-center gap-2">
+                {{ icon('paperclip', 14) }}
+                <span class="mono text-sm">{{ f.filename }}</span>
+                {% if f.size_display %}<span class="text-xs text-muted">({{ f.size_display }})</span>{% endif %}
+              </div>
+              <a href="{{ f.download_url or ('/o/' ~ current_org.slug ~ '/files/' ~ f.id) }}" class="btn btn-ghost btn-sm">{{ icon('download', 14) }} Download</a>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+    </div>
+
+    {# Properties Sidebar #}
+    <aside class="card card-body" style="align-self: start;">
+      <h2 class="card-title mb-4">Properties</h2>
+
+      <div class="form-group">
+        <label for="task-status" class="form-label">Status</label>
+        <select id="task-status" name="status" class="form-select">
+          {% for st, label in [('todo', 'To do'), ('in_progress', 'In progress'), ('in_review', 'In review'), ('blocked', 'Blocked'), ('done', 'Done')] %}
+          <option value="{{ st }}" {% if task.status == st %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="task-priority" class="form-label">Priority</label>
+        <select id="task-priority" name="priority" class="form-select">
+          {% for pr in ['low', 'medium', 'high', 'urgent'] %}
+          <option value="{{ pr }}" {% if task.priority == pr %}selected{% endif %}>{{ pr|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="task-assignee" class="form-label">Assignee</label>
+        <select id="task-assignee" name="assignee_id" class="form-select">
+          <option value="">Unassigned</option>
+          {% for m in members|default([]) %}
+          <option value="{{ m.id }}" {% if task.assignee_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="task-due" class="form-label">Due date</label>
+        <input id="task-due" name="due_date" type="date" class="form-control" value="{{ task.due_date or '' }}">
+      </div>
+
+      <div class="form-group">
+        <label for="task-hours" class="form-label">Estimated hours</label>
+        <input id="task-hours" name="estimated_hours" type="number" step="0.5" min="0" class="form-control tabular" value="{{ task.estimated_hours if task.estimated_hours is not none else '' }}" placeholder="e.g. 4.0">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Save changes</button>
+
+      <div class="mt-4 pt-3 text-xs text-muted" style="border-top: 1px solid var(--border-subtle);">
+        <div>Created: <span class="tabular">{{ task.created_at or '—' }}</span></div>
+        <div class="mt-1">Updated: <span class="tabular">{{ task.updated_at or '—' }}</span></div>
+      </div>
+    </aside>
+  </div>
+</form>
+
+{# Comments Section #}
+<section class="mt-6 task-comments-wrap">
+  <h2 class="card-title mb-3">Discussion ({{ (comments|default([]))|length }})</h2>
+
+  <div class="card card-body mb-4">
+    <form action="/o/{{ current_org.slug }}/tasks/{{ task.id }}/comments" method="post">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <div class="form-group">
+        <label for="task-comment-body" class="sr-only">Add comment</label>
+        <textarea id="task-comment-body" name="body" class="form-textarea" placeholder="Write a comment or status update..." required></textarea>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="btn btn-primary btn-sm">Post comment</button>
+      </div>
+    </form>
+  </div>
+
+  {% if comments %}
+    {% for c in comments %}
+    <article class="comment-item">
+      {{ avatar(c.author_initials or (c.author_name[:2] if c.author_name else 'U'), 'sm', 'sky') }}
+      <div class="flex-1">
+        <div class="flex items-center gap-2 mb-1">
+          <strong class="text-sm">{{ c.author_name }}</strong>
+          <span class="text-xs text-muted tabular">{{ c.created_at }}</span>
+        </div>
+        <div class="comment-body">{{ c.body }}</div>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <p class="text-sm text-muted">No comments on this task yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

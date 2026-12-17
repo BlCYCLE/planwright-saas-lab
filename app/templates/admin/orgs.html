@@ -1,0 +1,108 @@
+{#
+  Template: admin/orgs.html
+  Route: GET /admin/orgs
+         POST /admin/orgs/<id>/plan
+         POST /admin/orgs/<id>/status
+  Role: Platform Admin directory of all tenant organizations with plan & status controls.
+  Context Contract:
+    - Inherits layouts/admin.html defaults
+    - items (list): [{id, slug, name, plan, status?, members_count?, projects_count?, mrr_display?, created_at?}]
+    - page (int), pages (int), total (int)
+    - q (str, optional)
+    - filters (dict, optional): {plan?, status?}
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/admin.html" %}
+{% from "components/macros.html" import icon, status_badge, pagination, empty_state %}
+
+{% set active_nav = 'admin_orgs' %}
+{% set admin_tab = 'orgs' %}
+{% set _f = filters if filters is defined and filters else {} %}
+{% set _plan = _f.plan|default('') %}
+{% set _status = _f.status|default('') %}
+
+{% block title %}Organizations — Platform Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">All organizations</h1>
+    <p class="page-subtitle">Inspect every tenant workspace, adjust plan tiers, or suspend accounts.</p>
+  </div>
+</div>
+
+<form action="/admin/orgs" method="get" class="filter-bar">
+  <div class="input-search-wrap">
+    {{ icon('search', 15) }}
+    <label for="adm-org-q" class="sr-only">Search organizations</label>
+    <input id="adm-org-q" type="search" name="q" value="{{ q|default('') }}" class="form-control" placeholder="Search by organization name or slug...">
+  </div>
+  <select name="plan" class="form-select" style="width: auto; min-width: 140px;" aria-label="Plan filter">
+    <option value="">All plans</option>
+    <option value="starter" {% if _plan == 'starter' %}selected{% endif %}>Starter</option>
+    <option value="growth" {% if _plan == 'growth' %}selected{% endif %}>Growth</option>
+    <option value="enterprise" {% if _plan == 'enterprise' %}selected{% endif %}>Enterprise</option>
+  </select>
+  <select name="status" class="form-select" style="width: auto; min-width: 140px;" aria-label="Status filter">
+    <option value="">All statuses</option>
+    <option value="active" {% if _status == 'active' %}selected{% endif %}>Active</option>
+    <option value="suspended" {% if _status == 'suspended' %}selected{% endif %}>Suspended</option>
+  </select>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+  {% if q or _plan or _status %}
+    <a href="/admin/orgs" class="btn btn-ghost">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Organization</th>
+          <th>Plan</th>
+          <th class="num">Members</th>
+          <th class="num">Projects</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in items %}
+        <tr>
+          <td>
+            <div class="font-semibold">{{ o.name }}</div>
+            <div class="mono text-xs text-muted">/o/{{ o.slug }}</div>
+          </td>
+          <td>{{ status_badge(o.plan or 'starter') }}</td>
+          <td class="num">{{ o.members_count|default(0) }}</td>
+          <td class="num">{{ o.projects_count|default(0) }}</td>
+          <td>{{ status_badge(o.status or 'active') }}</td>
+          <td class="text-sm text-secondary tabular">{{ o.created_at or '—' }}</td>
+          <td class="num">
+            <div class="flex items-center justify-end gap-2">
+              <a href="/o/{{ o.slug }}/dashboard" class="btn btn-secondary btn-sm">Workspace</a>
+              <form action="/admin/orgs/{{ o.id }}/status" method="post" style="margin: 0;">
+                {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+                {% set next_status = 'active' if o.status == 'suspended' else 'suspended' %}
+                <input type="hidden" name="status" value="{{ next_status }}">
+                <button type="submit" class="btn btn-ghost btn-sm {% if next_status == 'suspended' %}text-danger{% endif %}" data-confirm="Set organization '{{ o.name }}' status to {{ next_status }}?" data-confirm-title="Update organization status" data-confirm-cta="Update status">
+                  {{ 'Activate' if o.status == 'suspended' else 'Suspend' }}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ pagination(page, pages, total, '/admin/orgs', {'q': q|default(''), 'plan': _plan, 'status': _status}) }}
+  {% else %}
+    {{ empty_state('No organizations match your filter', 'Clear filters to view all provisioned workspaces.', 'search') }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,161 @@
+{#
+  Template: settings/tokens.html
+  Route: GET/POST /settings/tokens  |  POST /settings/tokens/<id>/revoke
+  Role: Personal REST API token issuance, one-time token display, and revocation.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - items (list; also supports `tokens`): [{id, name, prefix, scopes (list|str), created_at, last_used_at?, expires_at?, revoked?}]
+    - new_token (str, optional): plaintext token displayed once immediately after issuance
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, badge, status_badge, empty_state %}
+
+{% set active_nav = 'tokens' %}
+{% set _tokens = items if items is defined else (tokens if tokens is defined else []) %}
+
+{% block title %}API Tokens{% endblock %}
+
+{% block breadcrumb %}
+  <a href="/settings/profile">Settings</a>
+  <span>{{ icon('chevron-right', 13) }}</span>
+  <span class="topbar-breadcrumb-current">API Tokens</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">API tokens</h1>
+    <p class="page-subtitle">Generate Bearer tokens to authenticate automated scripts and integrations against <span class="mono">/api/v1/</span>.</p>
+  </div>
+</div>
+
+{# One-Time Plaintext Token Banner #}
+{% if new_token %}
+<div class="alert alert-success mb-6" role="alert">
+  {{ icon('key', 18) }}
+  <div class="alert-body">
+    <div class="font-semibold mb-1">New API token generated — copy it now</div>
+    <p class="text-xs mb-2">For security, this token value will not be displayed again after you leave this page.</p>
+    <div class="code-block">
+      <code id="pw-new-token-value">{{ new_token }}</code>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy-target="pw-new-token-value">{{ icon('copy', 14) }} Copy token</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# Create New Token Form #}
+<section class="card mb-6">
+  <div class="card-header">
+    <h2 class="card-title">Generate new token</h2>
+  </div>
+  <div class="card-body">
+    <form action="/settings/tokens" method="post">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tok-name" class="form-label">Token name</label>
+          <input id="tok-name" name="name" type="text" class="form-control" placeholder="CI Release Pipeline" required>
+        </div>
+        <div class="form-group">
+          <label for="tok-exp" class="form-label">Expiration</label>
+          <select id="tok-exp" name="expires_days" class="form-select">
+            <option value="30">30 days</option>
+            <option value="90" selected>90 days</option>
+            <option value="365">1 year</option>
+            <option value="0">No expiration</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Scopes</span>
+        <div class="flex flex-wrap gap-4">
+          <label class="checkbox-row"><input type="checkbox" name="scopes" value="read:projects" checked> <span class="mono text-xs">read:projects</span></label>
+          <label class="checkbox-row"><input type="checkbox" name="scopes" value="write:projects"> <span class="mono text-xs">write:projects</span></label>
+          <label class="checkbox-row"><input type="checkbox" name="scopes" value="read:billing"> <span class="mono text-xs">read:billing</span></label>
+          <label class="checkbox-row"><input type="checkbox" name="scopes" value="write:billing"> <span class="mono text-xs">write:billing</span></label>
+          <label class="checkbox-row"><input type="checkbox" name="scopes" value="read:audit"> <span class="mono text-xs">read:audit</span></label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">{{ icon('plus', 15) }} Generate token</button>
+    </form>
+  </div>
+</section>
+
+{# Active Tokens Table #}
+<section class="card mb-6">
+  <div class="card-header">
+    <h2 class="card-title">Issued tokens ({{ _tokens|length }})</h2>
+  </div>
+  {% if _tokens %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Prefix</th>
+          <th>Scopes</th>
+          <th>Last used</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th class="num">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in _tokens %}
+        <tr>
+          <td class="font-medium">{{ t.name }}</td>
+          <td class="mono text-xs text-secondary">{{ t.prefix }}...</td>
+          <td>
+            {% if t.scopes is string %}
+              <span class="badge badge-neutral mono">{{ t.scopes }}</span>
+            {% else %}
+              <div class="flex flex-wrap gap-1">
+                {% for sc in t.scopes|default([]) %}
+                  <span class="badge badge-neutral mono">{{ sc }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </td>
+          <td class="text-xs text-secondary tabular">{{ t.last_used_at or 'Never' }}</td>
+          <td class="text-xs text-secondary tabular">{{ t.expires_at or 'Never' }}</td>
+          <td>{{ status_badge('revoked' if t.revoked else 'active') }}</td>
+          <td class="num">
+            {% if not t.revoked %}
+            <form action="/settings/tokens/{{ t.id }}/revoke" method="post" style="margin: 0;">
+              {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+              <button type="submit" class="btn btn-danger-outline btn-sm" data-confirm="Revoke API token '{{ t.name }}'? Any scripts using it will immediately receive 401 Unauthorized." data-confirm-title="Revoke API token" data-confirm-cta="Revoke token">
+                Revoke
+              </button>
+            </form>
+            {% else %}
+              <span class="text-xs text-muted">Revoked</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('No API tokens issued', 'Create a scoped token above to authenticate REST API requests.', 'tokens') }}
+  {% endif %}
+</section>
+
+{# Quick API Example #}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">REST API quickstart</h2>
+  </div>
+  <div class="card-body">
+    <p class="text-sm text-secondary mb-3">Send your token in the <code>Authorization</code> header when querying workspace endpoints:</p>
+    <div class="code-block">
+      <code id="pw-curl-example">curl -H "Authorization: Bearer YOUR_API_TOKEN" http://127.0.0.1:8082/api/v1/projects</code>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy-target="pw-curl-example">{{ icon('copy', 14) }} Copy</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,109 @@
+{#
+  Template: admin/users.html
+  Route: GET /admin/users
+         POST /admin/users/<id>/role
+         POST /admin/users/<id>/status
+  Role: Platform Admin global user directory with role and suspension controls.
+  Context Contract:
+    - Inherits layouts/admin.html defaults
+    - items (list): [{id, name, email, role, avatar_initials?, orgs_count?, status?, last_login?, created_at?}]
+    - page (int), pages (int), total (int)
+    - q (str, optional)
+    - filters (dict, optional): {role?, status?}
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/admin.html" %}
+{% from "components/macros.html" import icon, avatar, status_badge, pagination, empty_state %}
+
+{% set active_nav = 'admin_users' %}
+{% set admin_tab = 'users' %}
+{% set _f = filters if filters is defined and filters else {} %}
+{% set _role = _f.role|default('') %}
+{% set _status = _f.status|default('') %}
+
+{% block title %}Users — Platform Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">All users</h1>
+    <p class="page-subtitle">Global user directory, platform administrator privileges, and account state.</p>
+  </div>
+</div>
+
+<form action="/admin/users" method="get" class="filter-bar">
+  <div class="input-search-wrap">
+    {{ icon('search', 15) }}
+    <label for="adm-usr-q" class="sr-only">Search users</label>
+    <input id="adm-usr-q" type="search" name="q" value="{{ q|default('') }}" class="form-control" placeholder="Search by name or email...">
+  </div>
+  <select name="role" class="form-select" style="width: auto; min-width: 150px;" aria-label="Role filter">
+    <option value="">All roles</option>
+    <option value="platform_admin" {% if _role == 'platform_admin' %}selected{% endif %}>Platform admin</option>
+    <option value="user" {% if _role == 'user' %}selected{% endif %}>Standard user</option>
+  </select>
+  <select name="status" class="form-select" style="width: auto; min-width: 140px;" aria-label="Status filter">
+    <option value="">All statuses</option>
+    <option value="active" {% if _status == 'active' %}selected{% endif %}>Active</option>
+    <option value="suspended" {% if _status == 'suspended' %}selected{% endif %}>Suspended</option>
+  </select>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+  {% if q or _role or _status %}
+    <a href="/admin/users" class="btn btn-ghost">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Platform role</th>
+          <th class="num">Orgs</th>
+          <th>Status</th>
+          <th>Last login</th>
+          <th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in items %}
+        <tr>
+          <td>
+            <div class="flex items-center gap-3">
+              {{ avatar(u.avatar_initials or (u.name[:2] if u.name else 'U'), 'sm', 'sky') }}
+              <div>
+                <div class="font-medium">{{ u.name }}</div>
+                <div class="text-xs text-muted">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ status_badge(u.role or 'user') }}</td>
+          <td class="num">{{ u.orgs_count|default(0) }}</td>
+          <td>{{ status_badge(u.status or 'active') }}</td>
+          <td class="text-xs text-secondary tabular">{{ u.last_login or '—' }}</td>
+          <td class="num">
+            <div class="flex items-center justify-end gap-2">
+              <form action="/admin/users/{{ u.id }}/status" method="post" style="margin: 0;">
+                {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+                {% set next_st = 'active' if u.status == 'suspended' else 'suspended' %}
+                <input type="hidden" name="status" value="{{ next_st }}">
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Change account status for {{ u.email }} to {{ next_st }}?" data-confirm-title="Update user status" data-confirm-cta="Confirm">
+                  {{ 'Activate' if u.status == 'suspended' else 'Suspend' }}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ pagination(page, pages, total, '/admin/users', {'q': q|default(''), 'role': _role, 'status': _status}) }}
+  {% else %}
+    {{ empty_state('No users found', 'Adjust your search query or clear role filters.', 'search') }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,260 @@
+{#
+  Template: app/dashboard.html
+  Route: GET /o/<slug>/dashboard
+  Role: Organization workspace overview (KPI cards, SVG usage mini-chart,
+        due-soon tasks, recent activity feed, plan quota meters).
+  Context Contract:
+    - Inherits layouts/app.html defaults (current_user, current_org, orgs, unread_count, flashes)
+    - kpis (dict): {
+        active_projects (int), projects_delta? (str),
+        open_tasks (int), overdue_tasks? (int),
+        monthly_spend (str|float), unpaid_invoices? (int),
+        api_calls (int|str), api_quota_pct? (int)
+      }
+    - due_tasks (list): [{id, key?, title, project_id, project_name, status, priority, due_date, assignee_name?, assignee_initials?}]
+    - recent_activity (list): [{id?, actor_name, actor_initials?, action, target?, target_url?, created_at}]
+    - usage_series (list): [{label, value (int|float), max_value?}]  # 7–12 points for mini SVG bar chart
+    - quotas (list, optional): [{label, used, limit, unit?, pct (0-100)}]
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, kpi_card, status_badge, avatar, badge, empty_state %}
+
+{% set active_nav = 'dashboard' %}
+{% set _k = kpis if kpis is defined and kpis else {} %}
+
+{% block title %}Dashboard — {{ current_org.name if current_org else 'Workspace' }}{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Dashboard</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ current_org.name if current_org else 'Workspace' }} Overview</h1>
+    <p class="page-subtitle">Active deliverables, upcoming deadlines, and metered usage for this billing cycle.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/o/{{ current_org.slug }}/members" class="btn btn-secondary">
+      {{ icon('users', 15) }} Invite member
+    </a>
+    <a href="/o/{{ current_org.slug }}/projects?modal=modal-new-project" class="btn btn-primary">
+      {{ icon('plus', 15) }} New project
+    </a>
+  </div>
+</div>
+
+{# KPI Strip #}
+<div class="grid grid-4 mb-6">
+  {{ kpi_card(
+    'Active projects',
+    _k.active_projects|default(0),
+    _k.projects_delta|default(none),
+    'up',
+    'Across organization',
+    'folder'
+  ) }}
+  {{ kpi_card(
+    'Open tasks',
+    _k.open_tasks|default(0),
+    ((_k.overdue_tasks ~ ' overdue') if _k.overdue_tasks else none),
+    ('down' if _k.overdue_tasks else 'neutral'),
+    ('Needs attention' if _k.overdue_tasks else 'All on schedule'),
+    'check-square'
+  ) }}
+  {{ kpi_card(
+    'Monthly billing',
+    ('$' ~ _k.monthly_spend) if _k.monthly_spend is number else (_k.monthly_spend|default('$0.00')),
+    ((_k.unpaid_invoices ~ ' open') if _k.unpaid_invoices else 'All settled'),
+    ('down' if _k.unpaid_invoices else 'up'),
+    'Current cycle',
+    'credit-card'
+  ) }}
+  {{ kpi_card(
+    'API requests (30d)',
+    _k.api_calls|default(0),
+    ((_k.api_quota_pct ~ '% used') if _k.api_quota_pct is defined and _k.api_quota_pct is not none else none),
+    ('down' if (_k.api_quota_pct|default(0)|int) >= 85 else 'neutral'),
+    'Metered REST API',
+    'bar-chart'
+  ) }}
+</div>
+
+{# Main Grid: Left (Tasks + Usage Mini-Chart), Right (Activity + Quotas) #}
+<div class="grid grid-main-side">
+  <div class="flex-col gap-6">
+    {# Due Soon Tasks #}
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Due soon tasks</h2>
+          <p class="text-xs text-muted mb-0">Upcoming milestones requiring review or completion</p>
+        </div>
+        <a href="/o/{{ current_org.slug }}/projects" class="btn btn-ghost btn-sm">View all projects</a>
+      </div>
+
+      {% if due_tasks %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assignee</th>
+              <th class="num">Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for task in due_tasks %}
+            <tr>
+              <td>
+                <a href="/o/{{ current_org.slug }}/tasks/{{ task.id }}" class="font-medium" style="color: var(--text-primary);">
+                  {% if task.key %}<span class="mono text-xs text-muted" style="margin-right: 6px;">{{ task.key }}</span>{% endif %}
+                  {{ task.title }}
+                </a>
+                {% if task.project_name %}
+                <div class="text-xs text-muted">
+                  <a href="/o/{{ current_org.slug }}/projects/{{ task.project_id }}" class="text-muted">{{ task.project_name }}</a>
+                </div>
+                {% endif %}
+              </td>
+              <td>{{ status_badge(task.priority or 'medium') }}</td>
+              <td>{{ status_badge(task.status or 'todo') }}</td>
+              <td>
+                {% if task.assignee_name %}
+                <div class="flex items-center gap-2">
+                  {{ avatar(task.assignee_initials or task.assignee_name[:2], 'xs', 'slate') }}
+                  <span class="text-sm">{{ task.assignee_name }}</span>
+                </div>
+                {% else %}
+                <span class="text-xs text-muted">Unassigned</span>
+                {% endif %}
+              </td>
+              <td class="num text-sm text-secondary">{{ task.due_date or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty_state('No upcoming deadlines', 'Tasks with due dates across your projects will appear here.', 'folder', 'Browse projects', '/o/' ~ current_org.slug ~ '/projects') }}
+      {% endif %}
+    </section>
+
+    {# SVG Usage Mini-Chart #}
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Metered usage trend</h2>
+          <p class="text-xs text-muted mb-0">Daily API requests and workspace compute units</p>
+        </div>
+        <a href="/o/{{ current_org.slug }}/usage" class="btn btn-secondary btn-sm">Full usage report</a>
+      </div>
+      <div class="card-body">
+        {% if usage_series %}
+          {% set max_val = (usage_series | map(attribute='value') | max) or 1 %}
+          {% set count = usage_series|length %}
+          {% set chart_w = 600 %}
+          {% set chart_h = 170 %}
+          {% set pad_x = 24 %}
+          {% set plot_w = chart_w - (pad_x * 2) %}
+          {% set slot_w = plot_w / count %}
+          {% set bar_w = (slot_w * 0.56)|int %}
+          <div class="chart-container" data-chart-wrap>
+            <div class="chart-tooltip" role="tooltip"></div>
+            <svg class="chart-svg" viewBox="0 0 {{ chart_w }} {{ chart_h }}" role="img" aria-label="Workspace metered usage bar chart">
+              <line x1="{{ pad_x }}" y1="20" x2="{{ chart_w - pad_x }}" y2="20" stroke="#E2E6EC" stroke-dasharray="3 3"/>
+              <line x1="{{ pad_x }}" y1="78" x2="{{ chart_w - pad_x }}" y2="78" stroke="#E2E6EC" stroke-dasharray="3 3"/>
+              <line x1="{{ pad_x }}" y1="136" x2="{{ chart_w - pad_x }}" y2="136" stroke="#CBD2DC"/>
+              {% for pt in usage_series %}
+                {% set ratio = (pt.value / max_val) if max_val > 0 else 0 %}
+                {% set bh = (ratio * 112)|round(1) %}
+                {% if bh < 4 and pt.value > 0 %}{% set bh = 4 %}{% endif %}
+                {% set bx = pad_x + (loop.index0 * slot_w) + ((slot_w - bar_w) / 2) %}
+                {% set by = 136 - bh %}
+                <rect class="chart-bar" x="{{ bx|round(1) }}" y="{{ by|round(1) }}" width="{{ bar_w }}" height="{{ bh }}" rx="4" data-chart-tip="{{ pt.label }}: {{ pt.value }}">
+                  <title>{{ pt.label }}: {{ pt.value }}</title>
+                </rect>
+                <text x="{{ (bx + bar_w / 2)|round(1) }}" y="156" text-anchor="middle" font-size="11" fill="#667085">{{ pt.label }}</text>
+              {% endfor %}
+            </svg>
+          </div>
+        {% else %}
+          <p class="text-sm text-muted mb-0">No metered usage samples recorded for this period yet.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  {# Right Column: Quotas + Recent Activity #}
+  <div class="flex-col gap-6">
+    {# Plan Quotas #}
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Plan capacity</h2>
+        {{ status_badge(current_org.plan or 'starter') }}
+      </div>
+      <div class="card-body">
+        {% set _quotas = quotas if quotas is defined and quotas else [
+          {'label': 'Team seats', 'used': _k.members_count|default(0), 'limit': 25, 'unit': 'seats', 'pct': 36},
+          {'label': 'Active projects', 'used': _k.active_projects|default(0), 'limit': 20, 'unit': 'projects', 'pct': 45},
+          {'label': 'API requests', 'used': _k.api_calls|default(0), 'limit': '250k', 'unit': 'req', 'pct': _k.api_quota_pct|default(24)}
+        ] %}
+        <div class="flex-col gap-4">
+          {% for qitem in _quotas %}
+          {% set pct = qitem.pct|default(0)|int %}
+          <div>
+            <div class="flex items-center justify-between text-sm mb-1">
+              <span class="font-medium">{{ qitem.label }}</span>
+              <span class="text-xs text-secondary tabular">{{ qitem.used }} / {{ qitem.limit }} {{ qitem.unit|default('') }}</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar {% if pct >= 90 %}progress-bar--danger{% elif pct >= 75 %}progress-bar--warning{% endif %}" style="width: {{ pct if pct <= 100 else 100 }}%;"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4 pt-3" style="border-top: 1px solid var(--border-subtle);">
+          <a href="/o/{{ current_org.slug }}/billing" class="text-sm font-medium">Manage subscription &amp; limits &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    {# Recent Activity Feed #}
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Recent activity</h2>
+        <a href="/o/{{ current_org.slug }}/audit" class="btn btn-ghost btn-sm">Audit log</a>
+      </div>
+      <div class="card-body">
+        {% if recent_activity %}
+        <ul class="activity-list">
+          {% for ev in recent_activity %}
+          <li class="activity-item">
+            {{ avatar(ev.actor_initials or (ev.actor_name[:2] if ev.actor_name else 'SY'), 'sm', 'teal') }}
+            <div class="flex-1">
+              <div class="text-sm">
+                <strong class="font-semibold">{{ ev.actor_name or 'System' }}</strong>
+                <span class="text-secondary">{{ ev.action }}</span>
+                {% if ev.target %}
+                  {% if ev.target_url %}
+                    <a href="{{ ev.target_url }}" class="font-medium">{{ ev.target }}</a>
+                  {% else %}
+                    <span class="font-medium">{{ ev.target }}</span>
+                  {% endif %}
+                {% endif %}
+              </div>
+              <div class="text-xs text-muted mt-1">{{ ev.created_at }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+          <p class="text-sm text-muted mb-0">No recent workspace activity yet.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

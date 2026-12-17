@@ -1,0 +1,83 @@
+{#
+  Template: app/notifications.html
+  Route: GET /notifications?filter=all|unread
+         POST /notifications/read-all
+         POST /notifications/<id>/read
+  Role: User notification inbox with read/unread filter and bulk mark-read action.
+  Context Contract:
+    - Inherits layouts/app.html defaults
+    - items (list): [{id, title, body?, category?, url?, is_read (bool), created_at}]
+    - filter (str, optional, default 'all'): 'all' | 'unread'
+    - page (int), pages (int), total (int)
+    - csrf_token (str, optional)
+#}
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, badge, pagination, empty_state %}
+
+{% set active_nav = 'notifications' %}
+{% set _flt = filter|default('all') %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block breadcrumb %}
+  <span class="topbar-breadcrumb-current">Notifications</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Notifications</h1>
+    <p class="page-subtitle">Task assignments, billing alerts, and organization invitations.</p>
+  </div>
+  <div class="page-actions">
+    <form action="/notifications/read-all" method="post" style="margin: 0;">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <button type="submit" class="btn btn-secondary">{{ icon('check', 15) }} Mark all as read</button>
+    </form>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Notification filter">
+  <a href="/notifications?filter=all" class="tab-link {% if _flt != 'unread' %}is-active{% endif %}">All</a>
+  <a href="/notifications?filter=unread" class="tab-link {% if _flt == 'unread' %}is-active{% endif %}">
+    Unread {% if unread_count %}<span class="tab-count tabular">{{ unread_count }}</span>{% endif %}
+  </a>
+</nav>
+
+<div class="card">
+  {% if items %}
+    {% for n in items %}
+    <div class="notif-row {% if not n.is_read %}is-unread{% endif %}">
+      <span class="notif-dot {% if n.is_read %}notif-dot--read{% endif %}" aria-hidden="true"></span>
+      <div class="flex-1">
+        <div class="flex items-center gap-2 flex-wrap mb-1">
+          {% if n.url %}
+            <a href="{{ n.url }}" class="font-semibold" style="color: var(--text-primary);">{{ n.title }}</a>
+          {% else %}
+            <span class="font-semibold">{{ n.title }}</span>
+          {% endif %}
+          {% if n.category %}{{ badge(n.category|title, 'neutral', false) }}{% endif %}
+        </div>
+        {% if n.body %}<p class="text-sm text-secondary mb-1">{{ n.body }}</p>{% endif %}
+        <div class="text-xs text-muted tabular">{{ n.created_at }}</div>
+      </div>
+      <div class="flex items-center gap-2">
+        {% if n.url %}
+          <a href="{{ n.url }}" class="btn btn-secondary btn-sm">View</a>
+        {% endif %}
+        {% if not n.is_read %}
+        <form action="/notifications/{{ n.id }}/read" method="post" style="margin: 0;">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+          <button type="submit" class="btn btn-ghost btn-sm">Mark read</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    {{ pagination(page, pages, total, '/notifications', {'filter': _flt}) }}
+  {% else %}
+    {{ empty_state('You are all caught up', 'New task assignments, invoice alerts, and workspace updates will arrive here.', 'notifications') }}
+  {% endif %}
+</div>
+{% endblock %}

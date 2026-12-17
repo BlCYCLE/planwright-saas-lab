@@ -1,0 +1,184 @@
+/* ==========================================================================
+   Planwright Design Tokens (3-Layer Architecture: Primitive -> Semantic -> Component)
+   100% Offline System Fonts & Self-Contained Variables
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. Primitive Tokens
+     ------------------------------------------------------------------------ */
+  /* Neutral Slate */
+  --p-slate-0: #ffffff;
+  --p-slate-25: #fcfcfd;
+  --p-slate-50: #f9fafb;
+  --p-slate-75: #f6f7f9;
+  --p-slate-100: #f2f4f7;
+  --p-slate-200: #e2e6ec;
+  --p-slate-300: #cbd2dc;
+  --p-slate-400: #98a2b3;
+  --p-slate-500: #667085;
+  --p-slate-600: #475467;
+  --p-slate-700: #344054;
+  --p-slate-800: #1d2939;
+  --p-slate-900: #101828;
+  --p-ink-950: #131a24;
+  --p-ink-900: #1a2433;
+  --p-ink-800: #253347;
+
+  /* Architectural Pine Teal (Primary Brand) */
+  --p-teal-50: #f0fdfa;
+  --p-teal-100: #ccfbf1;
+  --p-teal-200: #99f6e4;
+  --p-teal-500: #14b8a6;
+  --p-teal-600: #0d9488;
+  --p-teal-700: #0f766e;
+  --p-teal-800: #115e59;
+  --p-teal-900: #134e4a;
+
+  /* Semantic Status Primitives */
+  --p-emerald-50: #ecfdf5;
+  --p-emerald-200: #a7f3d0;
+  --p-emerald-700: #047857;
+
+  --p-amber-50: #fffbeb;
+  --p-amber-200: #fde68a;
+  --p-amber-600: #d97706;
+  --p-amber-700: #b45309;
+
+  --p-red-50: #fef2f2;
+  --p-red-200: #fecaca;
+  --p-red-600: #dc2626;
+  --p-red-700: #b91c1c;
+
+  --p-sky-50: #f0f9ff;
+  --p-sky-200: #bae6fd;
+  --p-sky-700: #0369a1;
+
+  --p-violet-50: #f5f3ff;
+  --p-violet-200: #ddd6fe;
+  --p-violet-700: #6d28d9;
+
+  /* Typography Primitives */
+  --p-font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", Roboto, Helvetica, Arial, sans-serif;
+  --p-font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Spacing Scale (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Shadows (overlays only) */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 20px 44px rgba(16, 24, 40, 0.18), 0 4px 12px rgba(16, 24, 40, 0.08);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 260ms;
+
+  /* ------------------------------------------------------------------------
+     2. Semantic Tokens
+     ------------------------------------------------------------------------ */
+  --bg-canvas: var(--p-slate-75);
+  --bg-surface: var(--p-slate-0);
+  --bg-subtle: var(--p-slate-50);
+  --bg-muted: var(--p-slate-100);
+  --bg-hover: var(--p-slate-50);
+
+  --text-primary: var(--p-slate-900);
+  --text-secondary: var(--p-slate-600);
+  --text-muted: var(--p-slate-500);
+  --text-inverse: var(--p-slate-0);
+
+  --border-default: var(--p-slate-200);
+  --border-strong: var(--p-slate-300);
+  --border-subtle: var(--p-slate-100);
+
+  --color-primary: var(--p-teal-700);
+  --color-primary-hover: var(--p-teal-800);
+  --color-primary-active: var(--p-teal-900);
+  --color-primary-subtle: var(--p-teal-50);
+  --color-primary-border: var(--p-teal-200);
+  --color-primary-bright: var(--p-teal-500);
+
+  --status-success-text: var(--p-emerald-700);
+  --status-success-bg: var(--p-emerald-50);
+  --status-success-border: var(--p-emerald-200);
+
+  --status-warning-text: var(--p-amber-700);
+  --status-warning-bg: var(--p-amber-50);
+  --status-warning-border: var(--p-amber-200);
+
+  --status-danger-text: var(--p-red-700);
+  --status-danger-bg: var(--p-red-50);
+  --status-danger-border: var(--p-red-200);
+
+  --status-info-text: var(--p-sky-700);
+  --status-info-bg: var(--p-sky-50);
+  --status-info-border: var(--p-sky-200);
+
+  --status-neutral-text: var(--p-slate-700);
+  --status-neutral-bg: var(--p-slate-100);
+  --status-neutral-border: var(--p-slate-300);
+
+  --font-sans: var(--p-font-sans);
+  --font-mono: var(--p-font-mono);
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-display: 2.75rem;
+
+  --focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.22);
+
+  /* ------------------------------------------------------------------------
+     3. Component Tokens
+     ------------------------------------------------------------------------ */
+  --sidebar-width: 256px;
+  --sidebar-bg: var(--p-ink-950);
+  --sidebar-surface: var(--p-ink-900);
+  --sidebar-hover: var(--p-ink-800);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-text: #cbd5e1;
+  --sidebar-text-muted: #8492a6;
+  --sidebar-text-active: #ffffff;
+
+  --topbar-height: 60px;
+  --topbar-bg: var(--bg-surface);
+
+  --input-height: 38px;
+  --input-bg: var(--bg-surface);
+  --input-border: var(--border-strong);
+
+  --btn-height: 36px;
+  --btn-height-sm: 30px;
+  --btn-height-lg: 42px;
+
+  --z-sticky: 20;
+  --z-sidebar: 40;
+  --z-dropdown: 60;
+  --z-modal: 90;
+  --z-toast: 110;
+}
