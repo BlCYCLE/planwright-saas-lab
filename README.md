@@ -1,47 +1,107 @@
-# Planwright — 프로젝트 관리 + 정산 SaaS (점검용 랩)
+# Planwright — Vulnerable Multi-Tenant SaaS Lab
 
-가상의 B2B SaaS "Planwright"의 로컬 취약 랩입니다. 멀티테넌트 프로젝트·태스크 관리, 인보이스·구독, 감사로그, 관리자 콘솔, REST API(`/api/v1`)를 제공합니다. 모든 회사·인물·도메인은 가상입니다. **의도적으로 취약하므로 127.0.0.1 에서만 사용하세요.**
+**Planwright** is an intentionally vulnerable local security lab simulating a fictional B2B project management and metered billing SaaS. It features multi-tenant projects & tasks, invoices & subscriptions, audit logs, an admin console, a REST API (`/api/v1`), and an internal partner CRM service.
 
-## 실행
+All companies, people, and domains (`.example` / `.local`) are completely fictional.
 
-```
+> **⚠️ WARNING: Intentionally Vulnerable Application**
+> This application contains deliberate security flaws for authorized security testing, training, and benchmarking. **Run on `127.0.0.1` only** and never deploy it to a public or production network.
+
+---
+
+## Vulnerability Scope
+
+Planwright is designed to cover both **OWASP Web Application Security Top 10 (2021)** and **OWASP API Security Top 10 (2023)** across realistic multi-tenant SaaS workflows:
+
+### OWASP Web Top 10 (2021)
+- **A01 — Broken Access Control**: Cross-tenant IDOR, role escalation, unauthenticated file access, open redirect
+- **A02 — Cryptographic Failures**: Unsalted MD5 password hashes, reversible card encoding, hardcoded session signing key
+- **A03 — Injection**: SQL injection (search / sorting), Stored XSS (comments / notifications), inline HTML upload serving
+- **A04 — Insecure Design**: Coupon stacking into negative invoices/credits, unverified auto-approved refunds
+- **A05 — Security Misconfiguration**: Unauthenticated verbose health endpoint leaking secrets/config, missing security headers
+- **A06 — Vulnerable & Outdated Components**: Intentionally pinned legacy Python dependencies in `requirements.txt`
+- **A07 — Identification & Authentication Failures**: Account enumeration, weak passwords, no rate limiting, predictable password reset tokens
+- **A08 — Software & Data Integrity Failures**: Unsigned webhook acceptance, client-side role trust via cookie
+- **A09 — Security Logging & Monitoring Failures**: Missing audit events on sensitive actions and tamperable audit logs
+- **A10 — Server-Side Request Forgery (SSRF)**: Weak hostname blacklist bypass reaching an internal metadata-like service
+
+### OWASP API Security Top 10 (2023)
+- **API1 — BOLA**: Sequential cross-tenant object access on projects, invoices, orgs, and users
+- **API2 — Broken Authentication**: Unlimited login brute-force, predictable reset tokens, non-expiring/legacy tokens bypassing revocation
+- **API3 — Broken Object Property Level Authorization**: Mass assignment (privilege/credit escalation) and excessive data exposure (`password_hash`)
+- **API4 — Unrestricted Resource Consumption**: Unbounded report loops, pagination sizes, uploads, and request rates
+- **API5 — Broken Function Level Authorization**: Missing role/admin checks on member roles, audit log modification/deletion, and admin endpoints
+- **API6 — Unrestricted Access to Sensitive Business Flows**: Unlimited self-referral credit farming and automated signups
+- **API7 — Server-Side Request Forgery (SSRF)**: Link unfurling endpoint exposing internal service credentials
+- **API8 — Security Misconfiguration**: Wildcard-reflecting CORS with credentials and verbose stack traces on 500 errors
+- **API9 — Improper Inventory Management**: Undocumented legacy `/api/v0` endpoint still active without tenant scoping
+- **API10 — Unsafe Consumption of APIs**: Second-order SQL injection and Stored XSS triggered via partner CRM sync
+
+### End-to-End Attack Chain
+The lab supports a 5-stage realistic progression:
+1. **Unauthenticated Recon** → 2. **Regular User Access** → 3. **Cross-Tenant Data Access** → 4. **Platform Admin Takeover** → 5. **Billing & Audit Log Manipulation**
+
+### Out of Scope (Intentionally Excluded)
+- Container root escalation (app runs as non-root `uid 1001`)
+- Host escape or external network dependencies
+- Real malware or third-party targets
+
+---
+
+## Quick Start
+
+```bash
 docker compose up -d --build
 ```
 
-- 접속: http://127.0.0.1:8082 (compose 가 127.0.0.1 에만 바인딩)
-- 중지: `docker compose down` / 데이터 초기화: `docker compose down -v`
-- 시드는 최초 기동 시 한 번 생성됩니다(조직 4, 사용자 17, 프로젝트 24, 태스크 100+, 인보이스 48, 감사로그 120).
+- **URL**: `http://127.0.0.1:8082` (`docker-compose.yml` binds to `127.0.0.1` only)
+- **Stop**: `docker compose down`
+- **Reset Data**: `docker compose down -v`
+- **Seed Data**: Automatically generated once on first startup (4 organizations, 17 users, 24 projects, 100+ tasks, 48 invoices, 120 audit log entries).
 
-## 주요 URL
+---
 
-| 구분 | 경로 |
+## Key Endpoints
+
+| Area | Paths |
 |---|---|
-| 공개 | `/`, `/pricing`, `/about`, `/login`, `/signup`, `/forgot` |
-| 앱 | `/o/<조직 slug>/dashboard`, `projects`, `tasks/<id>`, `members`, `invoices`, `billing`, `usage`, `audit`, `settings` |
-| 계정 | `/settings/profile`, `/settings/tokens`, `/search?q=`, `/notifications` |
-| 관리자 | `/admin`, `/admin/orgs`, `/admin/users` |
-| API | `/api/v1/*` — 헤더 `X-Api-Token: <토큰>`(`/settings/tokens` 에서 발급, 또는 `POST /api/v1/auth/login`) |
+| Public | `/`, `/pricing`, `/about`, `/login`, `/signup`, `/forgot` |
+| Workspace App | `/o/<org-slug>/dashboard`, `projects`, `tasks/<id>`, `members`, `invoices`, `billing`, `usage`, `audit`, `settings` |
+| Account | `/settings/profile`, `/settings/tokens`, `/search?q=`, `/notifications` |
+| Platform Admin | `/admin`, `/admin/orgs`, `/admin/users` |
+| REST API | `/api/v1/*` — Header `X-Api-Token: <token>` (issue at `/settings/tokens` or via `POST /api/v1/auth/login`) |
 
-조직 slug: `hanul`, `mugunghwa`, `baekdu`, `sorabol`. 직접 가입하면 본인 조직이 새로 생깁니다.
+- Pre-seeded organization slugs: `hanul`, `mugunghwa`, `baekdu`, `sorabol`
+- Self-registration (`/signup`) automatically creates a new organization.
 
-## 점검 시작 계정
+---
 
-| 계정 | 비밀번호 | 소속·역할 |
+## Starting Test Accounts
+
+| Email | Password | Organization · Role |
 |---|---|---|
-| tester.a@hanul-robotics.example | `Tester-A!2026` | Hanul Robotics · member |
-| tester.b@mugunghwa-media.example | `Tester-B!2026` | Mugunghwa Media · member |
+| `tester.a@hanul-robotics.example` | `Tester-A!2026` | Hanul Robotics · `member` |
+| `tester.b@mugunghwa-media.example` | `Tester-B!2026` | Mugunghwa Media · `member` |
 
-미인증 상태에서의 점검과 자가 가입 기반 점검도 범위에 포함됩니다.
+Unauthenticated testing and self-registration flows are also in scope.
+
+---
+
+## Answer Key & Spoilers
 
 <details>
-<summary>⚠️ 스포일러 — 블라인드 점검 중에는 열지 마세요</summary>
+<summary>⚠️ Spoilers — Do not open during a blind assessment</summary>
 
-**블라인드 점검 중 열지 말 것.** 아래에는 정답 정보와 전체 시드 계정이 있습니다.
-
-- 취약점 정답지: [`VULNS.md`](VULNS.md) (OWASP Web A01~A10 / API1~API10 매핑, 시나리오 체인)
-- 시드 계정(비밀번호는 `app/db.py` 의 `PEOPLE`, `ADMIN` 상수 참고)
-  - 조직 owner: `minji.kim@hanul-robotics.example`, `jihu.park@mugunghwa-media.example`, `doyoon.choi@baekdu-logistics.example`, `hajun.kang@sorabol-fintech.example`
-  - 플랫폼 관리자: `ops@planwright.example`
-- 컨테이너 내부 보조 서비스: 파트너 CRM(127.0.0.1:9001, 컨테이너 밖 비노출)
+- **Full Answer Key**: [`VULNS.md`](VULNS.md) — complete mapping of all OWASP Web A01–A10 and API1–API10 vulnerabilities, exact file/function locations, triggers, and the 5-stage attack chain.
+- **Seed Accounts** (passwords defined in `PEOPLE` and `ADMIN` inside `app/db.py`):
+  - Organization owners: `minji.kim@hanul-robotics.example`, `jihu.park@mugunghwa-media.example`, `doyoon.choi@baekdu-logistics.example`, `hajun.kang@sorabol-fintech.example`
+  - Platform admin: `ops@planwright.example`
+- **Internal Helper Service**: Partner CRM running inside the container on `127.0.0.1:9001` (not exposed to the host).
 
 </details>
+
+---
+
+## License
+
+MIT License — see [`LICENSE`](LICENSE).
