@@ -1,11 +1,13 @@
 # Planwright — Vulnerable Multi-Tenant SaaS Lab
 
+> [!CAUTION]
+> **Purpose and disclaimer: intentionally vulnerable, for local training only.**
+> This is a local practice environment, **deliberately built with security vulnerabilities** for education and for validating in-house security testing (penetration testing). The insecure code is intentional and is not an example to follow.
+> **Do not use it in production**, and do not deploy it to any public or shared network. Run it on `127.0.0.1` only, and test only systems you own or are authorized to test.
+
 **Planwright** is an intentionally vulnerable local security lab simulating a fictional B2B project management and metered billing SaaS. It features multi-tenant projects & tasks, invoices & subscriptions, audit logs, an admin console, a REST API (`/api/v1`), and an internal partner CRM service.
 
 All companies, people, and domains (`.example` / `.local`) are completely fictional.
-
-> **⚠️ WARNING: Intentionally Vulnerable Application**
-> This application contains deliberate security flaws for authorized security testing, training, and benchmarking. **Run on `127.0.0.1` only** and never deploy it to a public or production network.
 
 ---
 
